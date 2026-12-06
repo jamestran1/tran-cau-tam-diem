@@ -75,13 +75,12 @@ CI (GitHub Actions) chạy typecheck, lint và `next build` cho mỗi pull reque
 ```
 src/
   app/                 # route (App Router): lịch trận, độ nóng, bảng xếp hạng, vua phá lưới, tin tức, API
-  components/          # UI: shell, crest, danh sách trận, bảng, ...
+  components/          # UI theo từng khối: shell, crest, phản hồi (loading/lỗi), lịch trận, độ nóng, ...
   lib/
-    domain/            # kiểu dữ liệu nghiệp vụ + hàm thuần (giờ, trạng thái, bảng xếp hạng)
-    hotness/           # mô hình chấm điểm độ nóng (hàm thuần)
-    clubs/             # màu sắc và bí danh của 40 CLB
-    news/              # phân loại, so khớp CLB, thời gian tương đối
-    server/            # provider client, cache, RSS — chỉ chạy trên server
+    domain/            # kiểu dữ liệu nghiệp vụ + hàm thuần: giờ, trạng thái trận, bảng xếp hạng, chấm điểm độ nóng
+    clubs/             # màu sắc, tên rút gọn và bản đồ derby của 40 CLB
+    client/            # hook chạy trên trình duyệt (polling tỷ số)
+    server/            # provider client, cache — chỉ chạy trên server
 tests/
   fixtures/            # mẫu JSON thật từ nhà cung cấp
   setup.ts             # cấu hình Vitest

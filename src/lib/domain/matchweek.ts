@@ -71,6 +71,11 @@ export function matchdaysWithFixtures(matches: readonly MatchdayFact[]): number[
   return matchdays(matches);
 }
 
+/** The fixtures of one matchweek, in kickoff order. */
+export function fixturesOf(matches: readonly Match[], matchday: number): Match[] {
+  return matches.filter((match) => match.matchday === matchday);
+}
+
 export interface MatchDay {
   /** Vietnam date as `YYYY-MM-DD`. */
   dateKey: string;

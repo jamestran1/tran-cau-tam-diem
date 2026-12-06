@@ -9,7 +9,7 @@ import "server-only";
 
 import type { ClubProfile, LeagueCode, Match, PlayerRecord, Standing } from "@/lib/domain/types";
 import { contradictsClock, isBehindSnapshot, reconcileMatches, reconcileWithPrevious } from "@/lib/domain/fixtures";
-import { cleanSheetCount, recentForm } from "@/lib/domain/standings";
+import { cleanSheetCount, computeTable, recentForm } from "@/lib/domain/standings";
 import { getSharedCache, type Cached, type TtlResolver } from "../cache";
 import { nowMs } from "../clock";
 import { footballData } from "./client";
@@ -108,6 +108,47 @@ export async function getStandings(league: LeagueCode): Promise<Cached<Standing[
     fetchedAt: official.fetchedAt,
     stale: official.stale || season.stale,
   };
+}
+
+/** A table to judge a matchweek by, and where it came from. */
+export interface TableAsOf {
+  standings: Standing[];
+  /** `official`: the provider's current table. `computed`: built from the season's results. */
+  basis: "official" | "computed";
+  /** The matchweek a computed table stops before, i.e. the table as it stood entering that round. */
+  beforeMatchday: number | null;
+}
+
+/**
+ * The table a matchweek should be judged against: the live one for the
+ * current or a coming matchweek, and for a past matchweek the table as it
+ * stood when that round began, computed from results. When the official
+ * table cannot be had, the season's results stand in, flagged as not official.
+ */
+export async function getTableAsOf(league: LeagueCode, matchday: number): Promise<Cached<TableAsOf>> {
+  const season = await getSeason(league);
+  const reported = season.data.league.currentMatchday;
+  const isPast = reported !== null && matchday < reported;
+
+  if (isPast) {
+    return {
+      data: { standings: computeTable(season.data.matches, { beforeMatchday: matchday }), basis: "computed", beforeMatchday: matchday },
+      fetchedAt: season.fetchedAt,
+      stale: season.stale,
+    };
+  }
+
+  const computed: TableAsOf = { standings: computeTable(season.data.matches), basis: "computed", beforeMatchday: null };
+  try {
+    const official = await getStandings(league);
+    return { data: { standings: official.data, basis: "official", beforeMatchday: null }, fetchedAt: official.fetchedAt, stale: official.stale };
+  } catch (error) {
+    if (computed.standings.length === 0) {
+      // No results to build a table from either: there is nothing trustworthy to score against.
+      throw error;
+    }
+    return { data: computed, fetchedAt: season.fetchedAt, stale: true };
+  }
 }
 
 /** Every player the provider lists as having scored this season, best first. */

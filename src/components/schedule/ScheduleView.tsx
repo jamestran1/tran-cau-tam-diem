@@ -3,9 +3,9 @@ import { LoadError, StaleNotice } from "@/components/feedback/DataNotice";
 import { LiveMatchList } from "./LiveMatchList";
 import { MatchweekNav } from "./MatchweekNav";
 import { LEAGUES } from "@/lib/domain/leagues";
-import { currentMatchday, matchdaysWithFixtures } from "@/lib/domain/matchweek";
+import { currentMatchday, fixturesOf, matchdaysWithFixtures } from "@/lib/domain/matchweek";
 import type { LeagueCode, Match } from "@/lib/domain/types";
-import { getMatchweekFixtures, getSeason, type SeasonPayload } from "@/lib/server/football-data";
+import { getMatchweekFixtures, getSeason } from "@/lib/server/football-data";
 import { load } from "@/lib/server/load";
 import { nowMs } from "@/lib/server/clock";
 
@@ -13,10 +13,6 @@ export interface ScheduleViewProps {
   league: LeagueCode;
   /** `null` shows the league's current matchweek. */
   matchday: number | null;
-}
-
-function matchesOf(season: SeasonPayload, matchday: number): Match[] {
-  return season.matches.filter((match) => match.matchday === matchday);
 }
 
 /**
@@ -45,7 +41,7 @@ export async function ScheduleView({ league, matchday }: ScheduleViewProps) {
         league={league}
         matchday={selected}
         current={current}
-        matches={matchesOf(season.data, selected)}
+        matches={fixturesOf(season.data.matches, selected)}
         fetchedAt={season.fetchedAt}
         stale={season.stale}
         available={matchdaysWithFixtures(season.data.matches)}
@@ -78,7 +74,7 @@ export async function ScheduleView({ league, matchday }: ScheduleViewProps) {
         league={league}
         matchday={matchday}
         current={current}
-        matches={matchesOf(season.data, matchday)}
+        matches={fixturesOf(season.data.matches, matchday)}
         fetchedAt={season.fetchedAt}
         stale
         available={matchdaysWithFixtures(season.data.matches)}

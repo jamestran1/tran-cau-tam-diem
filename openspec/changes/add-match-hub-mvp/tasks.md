@@ -23,9 +23,9 @@
 
 ## 4. Hotness engine
 
-- [ ] 4.1 Implement the scoring module (factors and weights per design D6, derby/rivalry map for both leagues) as pure functions; verify unit tests cover title-race boost, form boost, proximity, derby flag, and the 0–100 bounds
-- [ ] 4.2 Write `docs/hotness.md` explaining factors, weights, and tier cut-offs; verify the documented constant names match the code
-- [ ] 4.3 Build the matchweek ranking UI (ordered list, score badges, verdict tiers "Nhất định phải xem" / "Đáng xem" / "Xem cho vui", reason chips in Vietnamese); verify a seeded matchweek renders deterministically on reload and cites the expected reasons for a 1st-vs-2nd fixture
+- [x] 4.1 Implement the scoring module (factors and weights per design D6, derby/rivalry map for both leagues) as pure functions; verify unit tests cover title-race boost, form boost, proximity, derby flag, and the 0–100 bounds
+- [x] 4.2 Write `docs/hotness.md` explaining factors, weights, and tier cut-offs; verify the documented constant names match the code
+- [x] 4.3 Build the matchweek ranking UI (ordered list, score badges, verdict tiers "Nhất định phải xem" / "Đáng xem" / "Xem cho vui", reason chips in Vietnamese); verify a seeded matchweek renders deterministically on reload and cites the expected reasons for a 1st-vs-2nd fixture
 
 ## 5. Standings and player records
 
