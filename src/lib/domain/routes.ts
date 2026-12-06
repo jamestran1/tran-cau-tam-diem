@@ -2,7 +2,7 @@
  * URL builders and parser. The single source of truth for every internal
  * link, used by Server Components, Client Components and tests alike.
  */
-import type { LeagueCode } from "./types";
+import type { LeaderboardBoard, LeagueCode } from "./types";
 import { LEAGUES, leagueBySlug } from "./leagues";
 
 /** First path segment of each section. */
@@ -17,6 +17,13 @@ export const SECTION_SEGMENTS = {
 } as const;
 
 export type Section = keyof typeof SECTION_SEGMENTS;
+
+/** URL segment of each leaderboard board. */
+const BOARD_SEGMENTS: Record<LeaderboardBoard, string> = { goals: "pha-luoi", assists: "kien-tao" };
+
+export function boardBySlug(slug: string | undefined): LeaderboardBoard | undefined {
+  return (Object.keys(BOARD_SEGMENTS) as LeaderboardBoard[]).find((board) => BOARD_SEGMENTS[board] === slug);
+}
 
 function slugOf(league: LeagueCode): string {
   return LEAGUES[league].slug;
@@ -40,9 +47,9 @@ export const paths = {
   standings(league: LeagueCode): string {
     return `/${SECTION_SEGMENTS.standings}/${slugOf(league)}`;
   },
-  scorers(league: LeagueCode, board?: "goals" | "assists" | null): string {
+  scorers(league: LeagueCode, board?: LeaderboardBoard | null): string {
     const base = `/${SECTION_SEGMENTS.scorers}/${slugOf(league)}`;
-    return board ? `${base}/${board}` : base;
+    return board ? `${base}/${BOARD_SEGMENTS[board]}` : base;
   },
   club(league: LeagueCode, clubId: number): string {
     return `/${SECTION_SEGMENTS.club}/${slugOf(league)}/${clubId}`;
@@ -59,7 +66,7 @@ export interface AppLocation {
   /** Match id (match section) or club id (club section). */
   id: number | null;
   /** Leaderboard board for the scorers section. */
-  board: "goals" | "assists" | null;
+  board: LeaderboardBoard | null;
 }
 
 function positiveInt(value: string | undefined): number | null {
@@ -90,7 +97,7 @@ export function parseAppPath(pathname: string): AppLocation {
     return { ...base, section: "standings" };
   }
   if (head === segment.scorers) {
-    return { ...base, section: "scorers", board: third === "assists" || third === "goals" ? third : null };
+    return { ...base, section: "scorers", board: boardBySlug(third) ?? null };
   }
   if (head === segment.news) {
     return { ...base, section: "news" };

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { connection } from "next/server";
 import { LoadError, StaleNotice } from "@/components/feedback/DataNotice";
 import { MatchweekNav } from "@/components/schedule/MatchweekNav";
@@ -5,6 +6,7 @@ import { HotnessRanking } from "./HotnessRanking";
 import { rankMatches } from "@/lib/domain/hotness";
 import { LEAGUES } from "@/lib/domain/leagues";
 import { currentMatchday, fixturesOf, matchdaysWithFixtures } from "@/lib/domain/matchweek";
+import { paths } from "@/lib/domain/routes";
 import type { LeagueCode, Standing } from "@/lib/domain/types";
 import { getMatchweekFixtures, getSeason, getTableAsOf } from "@/lib/server/football-data";
 import { load } from "@/lib/server/load";
@@ -87,7 +89,10 @@ export async function HotnessView({ league, matchday }: HotnessViewProps) {
         Điểm độ nóng (0–100) tính từ vị trí trên bảng xếp hạng, phong độ 5 trận gần nhất (T: thắng, H: hòa, B: thua),
         số bàn thắng và derby. {data.tableNote}
         {table.data.basis === "computed" && " Thứ tự có thể khác bảng chính thức khi các đội bằng điểm."}{" "}
-        Trận đã hoãn hoặc đã hủy không được xếp hạng.
+        Trận đã hoãn hoặc đã hủy không được xếp hạng.{" "}
+        <Link href={paths.standings(league)} className="text-accent hover:underline">
+          Xem bảng xếp hạng
+        </Link>
       </p>
     </div>
   );

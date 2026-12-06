@@ -104,6 +104,9 @@ export interface Standing {
  */
 export type PlayerSection = "Goalkeeper" | "Defence" | "Midfield" | "Offence";
 
+/** The two player leaderboards: goals and assists. */
+export type LeaderboardBoard = "goals" | "assists";
+
 export interface SquadPlayer {
   id: number;
   name: string;

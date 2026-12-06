@@ -29,9 +29,9 @@
 
 ## 5. Standings and player records
 
-- [ ] 5.1 Build the league table (all columns incl. form string and crests); verify against the provider's standings for the same matchweek
-- [ ] 5.2 Build the club season summary view (played, W/D/L, goals, clean sheets, form, league position); verify one club's numbers match the provider's team data
-- [ ] 5.3 Build goals and assists leaderboards with player name, club crest/name, position, and to-date numbers; verify ordering and the last-refreshed indicator against a cached load
+- [x] 5.1 Build the league table (all columns incl. form string and crests); verify against the provider's standings for the same matchweek
+- [x] 5.2 Build the club season summary view (played, W/D/L, goals, clean sheets, form, league position); verify one club's numbers match the provider's team data
+- [x] 5.3 Build goals and assists leaderboards with player name, club crest/name, position, and to-date numbers; verify ordering and the last-refreshed indicator against a cached load
 
 ## 6. News and predictions
 

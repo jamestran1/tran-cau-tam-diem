@@ -11,6 +11,7 @@
 import { derbyName } from "../clubs/derbies";
 import type { FormResult, Match, Standing } from "./types";
 import { isOffSchedule } from "./match-status";
+import { formTextVi } from "./standings";
 
 export type HotnessFactor = "title" | "form" | "proximity" | "attack" | "derby";
 
@@ -114,11 +115,6 @@ function formPoints(form: readonly FormResult[]): number {
   return form.reduce((total, result) => total + FORM_POINTS[result], 0);
 }
 
-function formText(form: readonly FormResult[]): string {
-  const LETTER: Record<FormResult, string> = { W: "T", D: "H", L: "B" };
-  return form.map((result) => LETTER[result]).join("");
-}
-
 /** Decimal comma, as written in Vietnamese, and the same on server and browser. */
 function goalsPerGameText(goalsFor: number, played: number): string {
   return played === 0 ? "0" : (goalsFor / played).toFixed(1).replace(".", ",");
@@ -173,7 +169,7 @@ export function scoreMatch(match: Fixture, table: readonly Standing[]): HotnessB
     {
       factor: "form",
       contribution: HOTNESS_WEIGHTS.form * factors.form,
-      text: `Phong độ: ${formText(home.form)} – ${formText(away.form)}`,
+      text: `Phong độ: ${formTextVi(home.form)} – ${formTextVi(away.form)}`,
     },
     {
       factor: "proximity",

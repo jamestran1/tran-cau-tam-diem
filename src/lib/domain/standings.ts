@@ -10,6 +10,13 @@ import { isSettled } from "./match-status";
 
 export const FORM_LENGTH = 5;
 
+const FORM_LETTERS_VI: Readonly<Record<FormResult, string>> = { W: "T", D: "H", L: "B" };
+
+/** A form string the way Vietnamese tables write it: T for a win, H for a draw, B for a loss. */
+export function formTextVi(form: readonly FormResult[]): string {
+  return form.map((result) => FORM_LETTERS_VI[result]).join("");
+}
+
 export interface ClubSeasonStats {
   played: number;
   won: number;
