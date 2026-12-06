@@ -9,9 +9,9 @@
 
 ## 2. Provider layer (football-data.org)
 
-- [ ] 2.1 Implement the provider client (fixtures per matchweek, standings, scorers, club/competition images) reading only from the server env; verify a script/route handler logs typed data for one PL matchweek with the real key
-- [ ] 2.2 Add the in-memory cache with single-flight coalescing and per-key TTLs from design D4 (45 s live fixtures, 5 min standings/fixtures, 1 h scorers) plus stale-on-429; verify with unit tests that N concurrent calls trigger exactly one upstream fetch and that a 429 serves the stale payload
-- [ ] 2.3 Record provider fixture JSON samples under `tests/fixtures/` and verify the mapping to domain types is covered by unit tests (status codes, scores, crests, goals/assists fields)
+- [x] 2.1 Implement the provider client (fixtures per matchweek, standings, scorers, club/competition images) reading only from the server env; verify a script/route handler logs typed data for one PL matchweek with the real key
+- [x] 2.2 Add the in-memory cache with single-flight coalescing and per-key TTLs from design D4 (45 s live fixtures, 5 min standings/fixtures, 1 h scorers) plus stale-on-429; verify with unit tests that N concurrent calls trigger exactly one upstream fetch and that a 429 serves the stale payload
+- [x] 2.3 Record provider fixture JSON samples under `tests/fixtures/` and verify the mapping to domain types is covered by unit tests (status codes, scores, crests, goals/assists fields)
 
 ## 3. Match schedule
 

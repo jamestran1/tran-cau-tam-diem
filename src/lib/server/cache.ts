@@ -1,0 +1,171 @@
+/**
+ * In-memory TTL cache with single-flight coalescing and stale-on-error.
+ *
+ * Lives in the server tier only (module state is per server instance). Values
+ * returned from here are shared between requests and therefore deep-frozen:
+ * treat them as read-only.
+ */
+
+export interface Cached<T> {
+  data: T;
+  /** ISO-8601 instant of the last successful load. */
+  fetchedAt: string;
+  /** True when the data is older than its TTL, or the latest refresh failed. */
+  stale: boolean;
+}
+
+/** A TTL in milliseconds, or a function of the loaded value (e.g. shorter while a match is live). */
+export type TtlResolver<T> = number | ((data: T, fetchedAtMs: number) => number);
+
+interface Entry<T> {
+  data: T | undefined;
+  hasData: boolean;
+  fetchedAtMs: number;
+  expiresAtMs: number;
+  /** The refresh attempt currently running, shared by every caller that arrives meanwhile. */
+  inflight: Promise<Cached<T>> | null;
+  failedAtMs: number | null;
+}
+
+export interface TtlCacheOptions {
+  now?: () => number;
+  /** After a failed refresh, the next upstream attempt waits this long. Stale data is served meanwhile. */
+  retryCooldownMs?: number;
+  /** Expired, idle entries are swept once the map grows past this many keys. */
+  maxEntries?: number;
+}
+
+const DEFAULT_RETRY_COOLDOWN_MS = 10_000;
+const DEFAULT_MAX_ENTRIES = 512;
+
+// Module state resets on every hot reload in development, which would throw
+// away a warm cache and burn provider quota after each edit. Parking the
+// shared instance on globalThis keeps it alive across reloads in one process.
+const CACHE_SLOT = Symbol.for("tran-cau-tam-diem.ttl-cache");
+type CacheSlot = { [CACHE_SLOT]?: TtlCache };
+
+function resolveTtlMs<T>(ttl: TtlResolver<T>, data: T, fetchedAtMs: number): number {
+  const ms = typeof ttl === "function" ? ttl(data, fetchedAtMs) : ttl;
+  return Number.isFinite(ms) && ms > 0 ? ms : Number.MAX_SAFE_INTEGER;
+}
+
+function deepFreeze<T>(value: T): T {
+  if (typeof value === "object" && value !== null && !Object.isFrozen(value)) {
+    for (const child of Object.values(value as Record<string, unknown>)) {
+      deepFreeze(child);
+    }
+    Object.freeze(value);
+  }
+  return value;
+}
+
+function emptyEntry<T>(): Entry<T> {
+  return { data: undefined, hasData: false, fetchedAtMs: 0, expiresAtMs: 0, inflight: null, failedAtMs: null };
+}
+
+function result<T>(entry: Entry<T>, nowMs: number): Cached<T> {
+  return {
+    data: entry.data as T,
+    fetchedAt: new Date(entry.fetchedAtMs).toISOString(),
+    stale: nowMs >= entry.expiresAtMs,
+  };
+}
+
+export class TtlCache {
+  private readonly entries = new Map<string, Entry<unknown>>();
+  private readonly now: () => number;
+  private readonly retryCooldownMs: number;
+  private readonly maxEntries: number;
+
+  constructor(options: TtlCacheOptions = {}) {
+    this.now = options.now ?? Date.now;
+    this.retryCooldownMs = options.retryCooldownMs ?? DEFAULT_RETRY_COOLDOWN_MS;
+    this.maxEntries = options.maxEntries ?? DEFAULT_MAX_ENTRIES;
+  }
+
+  /**
+   * Returns the cached value for `key`, loading it through `loader` when needed.
+   *
+   * - Fresh entry: returned without calling `loader`.
+   * - Missing or expired entry: `loader` runs once, however many callers arrive
+   *   while it is running; they all receive the same result.
+   * - Expired entry whose refresh fails: the previous value is returned with
+   *   `stale: true` instead of the error being surfaced.
+   * - Missing entry whose load fails: the error is rethrown to every caller.
+   */
+  get<T>(key: string, ttl: TtlResolver<T>, loader: () => Promise<T>): Promise<Cached<T>> {
+    const nowMs = this.now();
+    const existing = this.entries.get(key) as Entry<T> | undefined;
+
+    if (existing?.inflight) {
+      return existing.inflight;
+    }
+    if (existing?.hasData) {
+      const coolingDown =
+        existing.failedAtMs !== null && nowMs - existing.failedAtMs < this.retryCooldownMs;
+      if (nowMs < existing.expiresAtMs || coolingDown) {
+        return Promise.resolve(result(existing, nowMs));
+      }
+    }
+
+    this.sweep(nowMs);
+    const entry = existing ?? emptyEntry<T>();
+    const attempt = this.attempt(key, entry, ttl, loader);
+    entry.inflight = attempt;
+    this.entries.set(key, entry);
+    return attempt;
+  }
+
+  /** Number of tracked keys. Exposed for tests and diagnostics. */
+  get size(): number {
+    return this.entries.size;
+  }
+
+  private async attempt<T>(
+    key: string,
+    entry: Entry<T>,
+    ttl: TtlResolver<T>,
+    loader: () => Promise<T>,
+  ): Promise<Cached<T>> {
+    try {
+      const data = deepFreeze(await loader());
+      const fetchedAtMs = this.now();
+      entry.data = data;
+      entry.hasData = true;
+      entry.fetchedAtMs = fetchedAtMs;
+      entry.expiresAtMs = fetchedAtMs + resolveTtlMs(ttl, data, fetchedAtMs);
+      entry.failedAtMs = null;
+      return result(entry, fetchedAtMs);
+    } catch (error) {
+      entry.failedAtMs = this.now();
+      entry.inflight = null;
+      if (!entry.hasData) {
+        // Nothing to fall back on: drop the entry so the next call retries.
+        this.entries.delete(key);
+        throw error;
+      }
+      // A previous value exists: keep serving it, flagged stale, instead of surfacing the outage.
+      return result(entry, this.now());
+    } finally {
+      entry.inflight = null;
+    }
+  }
+
+  private sweep(nowMs: number): void {
+    if (this.entries.size < this.maxEntries) {
+      return;
+    }
+    for (const [key, entry] of this.entries) {
+      if (entry.inflight === null && (!entry.hasData || nowMs >= entry.expiresAtMs)) {
+        this.entries.delete(key);
+      }
+    }
+  }
+}
+
+/** Process-wide cache shared by every caller of the provider layer. */
+export function getSharedCache(): TtlCache {
+  const slot = globalThis as CacheSlot;
+  slot[CACHE_SLOT] ??= new TtlCache();
+  return slot[CACHE_SLOT];
+}

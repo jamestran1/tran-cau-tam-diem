@@ -51,6 +51,15 @@ Mở [http://localhost:3000](http://localhost:3000).
 | `npm run typecheck` | `next typegen` + `tsc --noEmit` |
 | `npm test` | Chạy unit test (Vitest) một lần |
 | `npm run test:watch` | Unit test theo dõi thay đổi |
+| `npm run provider:check [vòng]` | Gọi provider **thật** với key trong `.env.local` và in dữ liệu đã map của một vòng Premier League (mặc định: vòng hiện tại). Tốn khoảng 5 yêu cầu. |
+
+`provider:check` chạy với `--conditions=react-server`: package `server-only` chỉ resolve sang bản no-op dưới điều kiện này (đúng như Next.js tải Server Component); ngoài ra nó sẽ ném lỗi khi import. Trong Vitest, `tests/setup.ts` mock `server-only` thay vì bật điều kiện đó, vì điều kiện `react-server` còn kéo cả React sang bản server.
+
+## Giới hạn của nguồn dữ liệu (gói miễn phí)
+
+- Bảng vua phá lưới / kiến tạo chỉ gồm các cầu thủ **đã ghi bàn**: nhà cung cấp không trả cầu thủ chưa có bàn thắng, và không có dữ liệu thẻ phạt theo cầu thủ ở endpoint nào.
+- Trận đấu không kèm sân vận động và số phút đã đá. Sân vận động lấy từ hồ sơ CLB chủ nhà; số phút hiển thị là ước tính từ giờ kickoff.
+- Chuỗi phong độ không được cung cấp (`form: null`); ứng dụng tự tính từ kết quả các trận đã đá. Bảng xếp hạng "tính tới trước vòng X" (dùng cho điểm nóng của các vòng đã qua) cũng tự tính từ kết quả, nên thứ tự có thể khác bảng chính thức khi các đội bằng điểm và phải xét đối đầu.
 
 ## Kiểm thử
 

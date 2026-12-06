@@ -13,7 +13,8 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "provider:check": "node --conditions=react-server --env-file-if-exists=.env.local --import tsx scripts/provider-check.ts"
   },
   "dependencies": {
     "next": "16.5.0",
@@ -32,9 +33,11 @@
     "eslint": "^10",
     "eslint-config-next": "16.5.0",
     "jsdom": "^31.0.1",
+    "lsp-mcp-server": "1.1.28",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.15",
     "typescript": "^5",
-    "vite-tsconfig-paths": "^6.1.1",
+    "typescript-language-server": "6.1.0",
     "vitest": "^5.1.2"
   }
 }

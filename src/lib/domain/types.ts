@@ -96,8 +96,20 @@ export interface Standing {
   cleanSheets: number;
 }
 
-/** Coarse playing section as the provider reports it. */
+/**
+ * Coarse playing section, the only position vocabulary the provider exposes
+ * (on the scorers list and on club squads alike).
+ */
 export type PlayerSection = "Goalkeeper" | "Defence" | "Midfield" | "Offence";
+
+export interface SquadPlayer {
+  id: number;
+  name: string;
+  position: PlayerSection | null;
+  nationality: string | null;
+  /** Date of birth as `YYYY-MM-DD`, when known. */
+  dateOfBirth: string | null;
+}
 
 /** A player's current-season totals. */
 export interface PlayerRecord {
@@ -116,6 +128,18 @@ export interface PlayerRecord {
 }
 
 export type NewsCategory = "news" | "prediction" | "preview" | "analysis";
+
+/** Club details beyond the summary that travels with matches and tables. */
+export interface ClubProfile extends Club {
+  /** Home ground's name. The provider does not attach a venue to matches, so this stands in for it. */
+  venue: string | null;
+  founded: number | null;
+  /** Colours as named by the provider, most prominent first, e.g. `["Sky Blue", "White"]`. */
+  clubColors: string[];
+  website: string | null;
+  coach: { id: number; name: string } | null;
+  squad: SquadPlayer[];
+}
 
 /** One article from an RSS feed. */
 export interface NewsItem {
