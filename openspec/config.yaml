@@ -22,11 +22,8 @@ schema: spec-driven
 # Per-operation guidance (optional)
 # Add advisory guidance for how apply and archive work should be conducted.
 # This is separate from artifact rules above.
-# Example:
-#   operations:
-#     apply:
-#       guidance:
-#         - Keep test summaries concise
-#     archive:
-#       guidance:
-#         - Summarize the archive outcome before finishing
+operations:
+  apply:
+    guidance:
+      - "When implementation needs a code or API reference for a library or framework (Next.js, React, Tailwind, Vitest, Testing Library, rss-parser, ...), look it up through the Context7 MCP: resolve-library-id first, then query-docs. Do not rely on recalled API signatures."
+      - "If Context7 has no entry for the library or the answer is insufficient, fall back to the docs shipped in node_modules/next/dist/docs (Next.js) or the library's official documentation."

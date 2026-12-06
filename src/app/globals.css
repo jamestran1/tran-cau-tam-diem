@@ -1,0 +1,81 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens. Every colour in the UI goes through one of these semantic
+ * variables so light and dark schemes stay in sync. Club colours for the crest
+ * fallback badges live in src/lib/clubs/colors.ts, not here.
+ */
+:root {
+  --background: #f4f6fb;
+  --surface: #ffffff;
+  --surface-muted: #e9edf6;
+  --border: #d6ddea;
+  --foreground: #0f1729;
+  --muted: #5a6680;
+  --accent: #047857;
+  --accent-strong: #065f46;
+  --accent-foreground: #ffffff;
+  --live: #dc2626;
+  --live-soft: #fee2e2;
+  --shadow: 0 1px 2px rgb(15 23 41 / 0.06), 0 8px 24px rgb(15 23 41 / 0.06);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0f1d;
+    --surface: #111a30;
+    --surface-muted: #19243d;
+    --border: #26334f;
+    --foreground: #edf1fa;
+    --muted: #9aa7c4;
+    --accent: #34d399;
+    --accent-strong: #6ee7b7;
+    --accent-foreground: #04231a;
+    --live: #f87171;
+    --live-soft: #3b1418;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.35);
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-border: var(--border);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-live: var(--live);
+  --color-live-soft: var(--live-soft);
+  --shadow-card: var(--shadow);
+  --font-sans: var(--font-inter);
+}
+
+html {
+  color-scheme: light dark;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans), system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji",
+    "Segoe UI Emoji";
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Scores, ranks and tables must not jitter when digits change. */
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

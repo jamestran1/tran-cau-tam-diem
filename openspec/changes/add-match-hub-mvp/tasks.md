@@ -2,10 +2,10 @@
 
 ## 1. Repo and app scaffold
 
-- [ ] 1.1 Initialize git in the repo root, add `.gitignore` (node, next, env), and verify `git status` shows a clean tree after the first commit
-- [ ] 1.2 Scaffold the Next.js (App Router) + TypeScript app in the repo root, and verify `npm run dev` serves the default page and `npx tsc --noEmit` passes
-- [ ] 1.3 Add Tailwind CSS, ESLint, and the `FOOTBALL_DATA_API_KEY` env wiring (`.env.local` git-ignored, documented in README); verify lint and a build pass
-- [ ] 1.4 Create the domain type module (League, Club, Match, Standing, PlayerRecord, NewsItem) and verify `tsc --noEmit` still passes with it imported into a placeholder page
+- [x] 1.1 Initialize git in the repo root, add `.gitignore` (node, next, env), and verify `git status` shows a clean tree after the first commit
+- [x] 1.2 Scaffold the Next.js (App Router) + TypeScript app in the repo root, and verify `npm run dev` serves the default page and `npx tsc --noEmit` passes
+- [x] 1.3 Add Tailwind CSS, ESLint, and the `FOOTBALL_DATA_API_KEY` env wiring (`.env.local` git-ignored, documented in README); verify lint and a build pass
+- [x] 1.4 Create the domain type module (League, Club, Match, Standing, PlayerRecord, NewsItem) and verify `tsc --noEmit` still passes with it imported into a placeholder page
 
 ## 2. Provider layer (football-data.org)
 
