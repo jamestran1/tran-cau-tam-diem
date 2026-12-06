@@ -4,8 +4,11 @@ import { notFound } from "next/navigation";
 import { ListSkeleton } from "@/components/feedback/DataNotice";
 import { ScorersView } from "@/components/scorers/ScorersView";
 import { leagueBySlug } from "@/lib/domain/leagues";
+import { leaguePageMetadata } from "@/lib/server/league-route";
 
-export const metadata = { title: 'Vua phá lưới' };
+export function generateMetadata({ params }: PageProps<'/vua-pha-luong/[league]'>) {
+  return leaguePageMetadata(params, "Vua phá lưới");
+}
 
 /** `/vua-pha-luong/{league}` — this league. */
 export default function ScorersPage({ params }: PageProps<'/vua-pha-luong/[league]'>) {

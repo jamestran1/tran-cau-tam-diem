@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>TUTTOmercatoWEB</title>
+    <description>Calciomercato e calcio</description>
+    <link>https://www.tuttomercatoweb.com/</link>
+    <item>
+      <guid isPermaLink="false">https://www.tuttomercatoweb.com/altre-notizie/mancini-carte-2301159</guid>
+      <pubDate>Sun, 06 Dec 2026 19:01:00 +0100</pubDate>
+      <title>Mancini 'nulla da dire sulle carte, è un problema del City e non mio'</title>
+      <link>https://www.tuttomercatoweb.com/altre-notizie/mancini-carte-2301159</link>
+      <description>(ANSA) - ROMA, 06 DIC - "L'ho già detto tante volte, il sorteggio è quello che è."</description>
+      <category>Altre notizie</category>
+    </item>
+    <item>
+      <guid isPermaLink="false">https://www.tuttomercatoweb.com/serie-a/boga-juvetus-udinese-2301140</guid>
+      <pubDate>Sun, 06 Dec 2026 18:39:00 +0100</pubDate>
+      <title>A Boga bastano due minuti per incidere: Juvetus-Udinese 4-0</title>
+      <link>https://www.tuttomercatoweb.com/serie-a/boga-juvetus-udinese-2301140</link>
+      <description>Entrato al 78', Jeremie Boga lascia il segno contro l'Udinese e sigla la rete del 4-0 della Juventus.</description>
+      <category>Serie A</category>
+    </item>
+    <item>
+      <guid isPermaLink="false">https://www.tuttomercatoweb.com/serie-b/palermo-pisa-2301131</guid>
+      <pubDate>Sun, 06 Dec 2026 18:20:00 +0100</pubDate>
+      <title>Serie B: Palermo-Pisa 2-2, il Pisa rimonta due volte</title>
+      <link>https://www.tuttomercatoweb.com/serie-b/palermo-pisa-2301131</link>
+      <description>I toscani ribaltano il risultato nel secondo tempo.</description>
+      <category>Serie B</category>
+    </item>
+  </channel>
+</rss>

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>A feed with unusable items among good ones</title>
+    <link>https://example.com/</link>
+    <item>
+      <title>Script address: must be dropped</title>
+      <link>javascript:alert(1)</link>
+      <pubDate>Sun, 06 Dec 2026 18:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <link>https://example.com/no-title</link>
+      <pubDate>Sun, 06 Dec 2026 17:00:00 GMT</pubDate>
+      <description>No title at all: must be dropped.</description>
+    </item>
+    <item>
+      <title>Relative address but a permanent guid: kept through the guid</title>
+      <link>/stories/relative</link>
+      <guid>https://example.com/stories/relative</guid>
+      <pubDate>Sun, 06 Dec 2026 16:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Guid that is only a label: not an address</title>
+      <link>ftp://example.com/file.xml</link>
+      <guid isPermaLink="false">internal-id-42</guid>
+      <pubDate>Sun, 06 Dec 2026 15:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>No usable date</title>
+      <link>https://example.com/no-date</link>
+      <pubDate>Sun, 06 Dec 2026 14:00:00</pubDate>
+    </item>
+    <item>
+      <title>Date that says nothing about its time zone</title>
+      <link>https://example.com/zoned</link>
+      <pubDate>06/12/2026 2:30:00 PM</pubDate>
+    </item>
+    <item>
+      <title><![CDATA[A title with <b>markup</b> and entities &amp; &#8216;quotes&#8217;]]></title>
+      <link>https://example.com/markup</link>
+      <guid isPermaLink="false">https://example.com/markup#0</guid>
+      <pubDate>Sun, 06 Dec 2026 13:00:00 GMT</pubDate>
+      <description><![CDATA[<script>alert("x")</script>Five &lt; ten &amp; seven &gt; three. <img src="x" alt="a > b">Trailing text.&#8230;]]></description>
+    </item>
+  </channel>
+</rss>

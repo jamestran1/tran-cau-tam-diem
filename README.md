@@ -7,13 +7,14 @@ Trang tổng hợp Premier League và Serie A cho khán giả Việt: lịch thi
 - **Lịch trận** theo giải và vòng đấu, mặc định mở đúng vòng hiện tại. Trận đang diễn ra tự cập nhật tỷ số mỗi 30 giây, không cần tải lại trang.
 - **Độ nóng** của từng trận trong vòng (0–100) kèm mức kết luận: *Nhất định phải xem* / *Đáng xem* / *Xem cho vui* và các lý do cụ thể. Mô hình chấm điểm được tài liệu hoá trong [`docs/hotness.md`](docs/hotness.md).
 - **Bảng xếp hạng**, **hồ sơ mùa giải CLB** (số trận, thắng–hoà–thua, bàn thắng/bàn thua, sạch lưới, phong độ) và **bảng vua phá lưới / kiến tạo**.
-- **Tin tức** tổng hợp từ các nguồn báo lớn, gắn với CLB và trận đấu; bài dự đoán, phân tích trước trận được gắn nhãn riêng.
+- **Tin tức** theo giải, tổng hợp từ các feed RSS công khai của báo lớn (Anh, Ý, Việt): bài mới nhất đứng đầu, tin trong 7 ngày được ưu tiên, tuổi bài hiển thị theo giờ Việt Nam. Bài dự đoán, thông tin trước trận và nhận định được gắn nhãn riêng; mỗi bài ghi rõ báo đăng tải và mở bài gốc trong tab mới.
+- **Tin về hai đội** ở trang chi tiết trận: các bài trong 7 ngày có nhắc tới CLB chủ nhà hoặc khách, tối đa 5 bài; không có bài nào thì nói thẳng là chưa có, không lấp bằng tin của CLB khác.
 
 ## Công nghệ
 
 - [Next.js](https://nextjs.org) 16 (App Router, TypeScript, Tailwind CSS 4) — render phía server, phần tương tác nhỏ chạy phía client.
 - Dữ liệu: [football-data.org](https://www.football-data.org) v4 (gói miễn phí, 10 yêu cầu/phút). API key **chỉ nằm trên server**; mọi yêu cầu tới nhà cung cấp đều đi qua lớp cache trong bộ nhớ.
-- Tin tức: các feed RSS công khai, đọc và phân tích phía server.
+- Tin tức: các feed RSS công khai, server tự đọc và phân tích bằng [fast-xml-parser](https://github.com/NaturalIntelligence/fast-xml-parser); trình duyệt không bao giờ gọi thẳng tới báo.
 
 ## Yêu cầu
 
@@ -53,6 +54,8 @@ Mở [http://localhost:3000](http://localhost:3000).
 | `npm run test:watch` | Unit test theo dõi thay đổi |
 | `npm run provider:check [vòng]` | Gọi provider **thật** với key trong `.env.local` và in dữ liệu đã map của một vòng Premier League (mặc định: vòng hiện tại). Tốn khoảng 5 yêu cầu. |
 
+Khi đang chạy `npm run dev`, mở `/api/dev/news?league=PL` (hoặc `SA`) để xem lớp tin đang đọc được gì từ các feed thật: trạng thái từng nguồn và các bài kèm nhãn, CLB được nhắc tới. Route này trả 404 ngoài môi trường development.
+
 `provider:check` chạy với `--conditions=react-server`: package `server-only` chỉ resolve sang bản no-op dưới điều kiện này (đúng như Next.js tải Server Component); ngoài ra nó sẽ ném lỗi khi import. Trong Vitest, `tests/setup.ts` mock `server-only` thay vì bật điều kiện đó, vì điều kiện `react-server` còn kéo cả React sang bản server.
 
 ## Giới hạn của nguồn dữ liệu (gói miễn phí)
@@ -62,9 +65,18 @@ Mở [http://localhost:3000](http://localhost:3000).
 - Chuỗi phong độ không được cung cấp (`form: null`); ứng dụng tự tính từ kết quả các trận đã đá. Bảng xếp hạng "tính tới trước vòng X" (dùng cho điểm nóng của các vòng đã qua) cũng tự tính từ kết quả, nên thứ tự có thể khác bảng chính thức khi các đội bằng điểm và phải xét đối đầu.
 - Nhà cung cấp trả danh sách trận từ nhiều máy cache không đồng bộ với nhau, thi thoảng trả lại **bản cũ** (trận đã đá xong vẫn hiện “chưa đá”). Ứng dụng so sánh từng câu trả lời với đồng hồ và với bản đang giữ, rồi hỏi lại một lần khi thấy mâu thuẫn. Vì vậy ngay sau giờ đá, trận có thể hiện “Chờ cập nhật” trong khoảng một phút thay vì hiện sai trạng thái.
 
+### Nguồn tin tức
+
+- Nguồn tin là các feed RSS công khai và **không có cam kết ổn định**: báo có thể ngừng feed hoặc chặn truy cập bất cứ lúc nào (The Guardian, ESPN, Mirror đã chặn; Gazzetta dello Sport đã bỏ feed). Danh sách nguồn nằm gọn trong `src/lib/server/news/sources.ts`; một nguồn hỏng thì các nguồn khác vẫn hiển thị, và bản cache cũ nhất được giữ thêm 15 phút với cảnh báo "chưa cập nhật".
+- Ngoại hạng Anh có bốn nguồn riêng của giải (BBC, Sky Sports, The Independent, Evening Standard) và hai tin thể thao Việt Nam (Znews, VnExpress). Serie A có Football Italia, TuttoMercatoWeb và Znews — ít nguồn tiếng Anh hơn vì phần lớn báo Anh đã đóng feed.
+- Feed thể thao tổng hợp được lọc theo chủ đề: chỉ giữ bài có nhắc tới giải hoặc một CLB của giải. Nhờ vậy tin về V-League, marathon, bóng chuyền không lọt vào.
+- Bài được gắn với CLB bằng danh sách tên gọi thủ công (`src/lib/clubs/aliases.ts`): tên đầy đủ, tên viết tắt (`MU`, `Man Utd`), biệt danh (`Spurs`, `Juve`, `Chích chòe`), không phân biệt dấu. Tên hai nghĩa như `City`, `United`, `The Blues` được loại bỏ. Đây là phép so khớp từ khóa nên vẫn có thể nhầm, nhất là với tên trùng tên thành phố (Roma, Milano, Como).
+- Nhãn *Dự đoán* / *Trước trận* / *Nhận định* được gán theo từ khóa trong tiêu đề và chuyên mục (Anh, Ý, Việt), là heuristic: một bài nhận định không gõ từ khóa sẽ hiện như tin thường. Địa danh đầu bản tin hãng tin Ý (`(ANSA) - ROMA, 06 DIC - …`) được bỏ qua để không nhầm thành phố với CLB.
+- Ứng dụng chỉ hiện tiêu đề và phần tóm tắt có sẵn trong feed; toàn văn bài viết không bao giờ được lưu hay hiển thị lại.
+
 ## Kiểm thử
 
-Bộ test dùng Vitest + Testing Library, phủ các hàm thuần (chấm điểm độ nóng, tính bảng xếp hạng, quy đổi giờ UTC+7, so khớp bí danh CLB, cache với single-flight) và các component hiển thị đồng bộ. Mẫu phản hồi thật của nhà cung cấp nằm trong `tests/fixtures/`.
+Bộ test dùng Vitest + Testing Library, phủ các hàm thuần (chấm điểm độ nóng, tính bảng xếp hạng, quy đổi giờ UTC+7, so khớp bí danh CLB, nhãn và độ tươi của tin, cache với single-flight), lớp đọc feed RSS (tắt nguồn, quá giới hạn, tài liệu bị cắt, tấn công thực thể) và các component hiển thị đồng bộ. Mẫu phản hồi thật của nhà cung cấp nằm trong `tests/fixtures/football-data/`; các feed mẫu trong `tests/fixtures/news/` được viết theo cấu trúc của nguồn thật nhưng với nội dung tự compose.
 
 ## Triển khai
 
@@ -77,12 +89,12 @@ src/
   app/                 # route (App Router): lịch trận, độ nóng, bảng xếp hạng, vua phá lưới, tin tức, API
   components/          # UI theo từng khối: shell, crest, phản hồi (loading/lỗi), lịch trận, độ nóng, ...
   lib/
-    domain/            # kiểu dữ liệu nghiệp vụ + hàm thuần: giờ, trạng thái trận, bảng xếp hạng, chấm điểm độ nóng
-    clubs/             # màu sắc, tên rút gọn và bản đồ derby của 40 CLB
+    domain/            # kiểu dữ liệu nghiệp vụ + hàm thuần: giờ, trạng thái trận, bảng xếp hạng, chấm điểm độ nóng, tin tức
+    clubs/             # màu sắc, tên rút gọn, bản đồ derby và các tên gọi (alias) của 40 CLB
     client/            # hook chạy trên trình duyệt (polling tỷ số)
-    server/            # provider client, cache — chỉ chạy trên server
+    server/            # provider client, cache, lớp tin tức (đọc/parse RSS) — chỉ chạy trên server
 tests/
-  fixtures/            # mẫu JSON thật từ nhà cung cấp
+  fixtures/            # mẫu JSON thật từ nhà cung cấp, và các feed tin mẫu
   setup.ts             # cấu hình Vitest
 docs/
   hotness.md           # tài liệu mô hình độ nóng

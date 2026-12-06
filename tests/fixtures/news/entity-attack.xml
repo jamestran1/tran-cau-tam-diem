@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE rss [
+  <!ENTITY a "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa">
+  <!ENTITY b "&a;&a;&a;&a;&a;&a;&a;&a;&a;&a;">
+  <!ENTITY c "&b;&b;&b;&b;&b;&b;&b;&b;&b;&b;">
+  <!ENTITY d "&c;&c;&c;&c;&c;&c;&c;&c;&c;&c;">
+]>
+<rss version="2.0">
+  <channel>
+    <title>Feed &d; trying to explode</title>
+    <link>https://example.com/</link>
+    <item>
+      <title>&d; &amp; a real &amp;amp; entity</title>
+      <link>https://example.com/entity-attack</link>
+      <description>&c;&c;&c; should stay exactly as written</description>
+      <pubDate>Sun, 06 Dec 2026 18:00:00 GMT</pubDate>
+    </item>
+  </channel>
+</rss>

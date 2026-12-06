@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>A feed cut off in transit</title>
+    <link>https://example.com/</link>
+    <item>
+      <title>The connection dropped in the middle of this item</title>
+      <link>https://example.com/cut-off</link>
+      <description>Half a description, and then nothing

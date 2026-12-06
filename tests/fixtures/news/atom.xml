@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Example Football</title>
+  <subtitle>Invented feed in Atom format</subtitle>
+  <id>tag:example.com,2026:feed</id>
+  <updated>2026-12-06T19:05:00Z</updated>
+  <link rel="self" href="https://example.com/feed.atom"/>
+  <link rel="alternate" href="https://example.com/"/>
+  <entry>
+    <title>Arsenal agree new deal for Saka</title>
+    <link rel="alternate" href="https://example.com/arsenal-saka-deal"/>
+    <link rel="enclosure" type="audio/mpeg" href="https://example.com/arsenal-saka-deal.mp3"/>
+    <id>tag:example.com,2026:post-1</id>
+    <published>2026-12-06T19:00:00Z</published>
+    <updated>2026-12-06T19:05:00Z</updated>
+    <summary type="html">&lt;p&gt;Arsenal have tied &lt;strong&gt;Bukayo Saka&lt;/strong&gt; to a new contract&lt;/p&gt;</summary>
+    <category term="Transfers"/>
+  </entry>
+  <entry>
+    <title>Older entry with a relative address only</title>
+    <link rel="alternate" href="/relative/path"/>
+    <id>tag:example.com,2026:post-0</id>
+    <updated>2026-12-05T08:00:00Z</updated>
+  </entry>
+</feed>

@@ -35,9 +35,9 @@
 
 ## 6. News and predictions
 
-- [ ] 6.1 Implement server-side RSS fetching/parsing with the freshness window and 15-min cache; verify a dev route returns parsed items with headline, source, timestamp, link
-- [ ] 6.2 Implement club alias matching (curated alias lists per club) and match-related news on the match detail view (bounded, newest-first, empty state when nothing matches); verify with fixture articles that only alias-matching articles are attached and no-alias articles are not
-- [ ] 6.3 Build the league news feed and the prediction/analysis labeling (badge + source name, Vietnamese relative ages, new-tab outbound links); verify labels and link behavior in the browser
+- [x] 6.1 Implement server-side RSS fetching/parsing with the freshness window and 15-min cache; verify a dev route returns parsed items with headline, source, timestamp, link
+- [x] 6.2 Implement club alias matching (curated alias lists per club) and match-related news on the match detail view (bounded, newest-first, empty state when nothing matches); verify with fixture articles that only alias-matching articles are attached and no-alias articles are not
+- [x] 6.3 Build the league news feed and the prediction/analysis labeling (badge + source name, Vietnamese relative ages, new-tab outbound links); verify labels and link behavior in the browser
 
 ## 7. Branding and app shell
 

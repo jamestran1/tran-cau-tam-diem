@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, type ComponentType, type ReactNode } from "react";
 import { LEAGUE_LIST, type LeagueDefinition } from "@/lib/domain/leagues";
+import { SITE_NAME } from "@/lib/domain/site";
 import { parseAppPath, sectionHref, type AppLocation, type Section } from "@/lib/domain/routes";
 import type { LeagueCode } from "@/lib/domain/types";
 import { LeagueLogo } from "@/components/brand/LeagueLogo";
@@ -205,7 +206,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-4">
           <Link href="/" className="flex items-center gap-2 py-3 text-base font-bold tracking-tight sm:text-lg">
             <BrandMark className="h-7 w-7" />
-            <span>Trận Cầu Tâm Điểm</span>
+            <span>{SITE_NAME}</span>
           </Link>
           <nav aria-label="Điều hướng chính" className="hidden items-center gap-1 sm:flex">
             <Suspense fallback={<DesktopNavView location={UNKNOWN_LOCATION} />}>

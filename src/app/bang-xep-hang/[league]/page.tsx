@@ -4,8 +4,11 @@ import { notFound } from "next/navigation";
 import { ListSkeleton } from "@/components/feedback/DataNotice";
 import { StandingsView } from "@/components/standings/StandingsView";
 import { leagueBySlug } from "@/lib/domain/leagues";
+import { leaguePageMetadata } from "@/lib/server/league-route";
 
-export const metadata = { title: 'Bảng xếp hạng' };
+export function generateMetadata({ params }: PageProps<'/bang-xep-hang/[league]'>) {
+  return leaguePageMetadata(params, "Bảng xếp hạng");
+}
 
 /** `/bang-xep-hang/{league}` — this league. */
 export default function StandingsPage({ params }: PageProps<'/bang-xep-hang/[league]'>) {

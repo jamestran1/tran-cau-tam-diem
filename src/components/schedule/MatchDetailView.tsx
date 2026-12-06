@@ -22,18 +22,21 @@ export interface MatchDetailViewProps {
   now: number;
   /** Shown between the header and the score card, e.g. the live-update note. */
   notice?: ReactNode;
+  /** The news block, streamed in on its own so that a slow feed never holds back the score. */
+  news?: ReactNode;
 }
 
 function ClubSide({ club, league, align }: { club: Club; league: LeagueCode; align: "left" | "right" }) {
   return (
     <Link
       href={paths.club(league, club.id)}
-      className={`flex min-w-0 flex-col items-center gap-2 rounded-xl p-2 text-center transition-colors hover:bg-surface-muted sm:flex-1 ${
+      className={`flex min-w-0 flex-col items-center gap-2 rounded-xl p-1 text-center transition-colors hover:bg-surface-muted sm:flex-1 sm:p-2 ${
         align === "right" ? "sm:items-end sm:text-right" : "sm:items-start sm:text-left"
       }`}
     >
       <Crest club={club} size={64} priority />
-      <span className="w-full truncate text-sm font-semibold sm:text-lg" title={club.name}>
+      {/* On a phone the column is about 100 px wide: thin padding lets the longest name fit on one line, and anything longer wraps. */}
+      <span className="w-full break-words text-sm font-semibold leading-tight sm:truncate sm:text-lg" title={club.name}>
         {club.shortName}
       </span>
       <span className="text-[11px] font-medium uppercase text-muted">Xem mùa giải</span>
@@ -63,8 +66,8 @@ function Result({ match, kickoffTime }: { match: Match; kickoffTime: string }) {
   );
 }
 
-/** Full view of one match: result, kickoff in both time zones, venue and links to both clubs. */
-export function MatchDetailView({ match, league, emblemUrl, venue, fetchedAt, stale, now, notice }: MatchDetailViewProps) {
+/** Full view of one match: result, kickoff in both time zones, venue, links to both clubs and news about them. */
+export function MatchDetailView({ match, league, emblemUrl, venue, fetchedAt, stale, now, notice, news }: MatchDetailViewProps) {
   const definition = LEAGUES[league];
   const kickoff = formatKickoff(match.utcDate, league);
   const local = formatLocalDateTime(match.utcDate, league);
@@ -118,6 +121,8 @@ export function MatchDetailView({ match, league, emblemUrl, venue, fetchedAt, st
           </div>
         ))}
       </dl>
+
+      {news}
     </article>
   );
 }

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import { AppShell } from "@/components/layout/AppShell";
+import { SITE_NAME } from "@/lib/domain/site";
 import "./globals.css";
 
 // Inter ships a Vietnamese subset and tabular figures, so diacritics and
@@ -14,7 +15,7 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: {
     default: "Trận Cầu Tâm Điểm — Lịch trận & độ nóng Premier League, Serie A",
-    template: "%s | Trận Cầu Tâm Điểm",
+    template: `%s | ${SITE_NAME}`,
   },
   description:
     "Lịch thi đấu, điểm nóng từng trận, bảng xếp hạng, vua phá lưới và tin tức Premier League & Serie A theo giờ Việt Nam.",

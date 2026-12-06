@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns="http://purl.org/rss/1.0/" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel rdf:about="https://example.com/rss">
+    <title>Example Football (RSS 1.0)</title>
+    <link>https://example.com/</link>
+    <description>Invented feed in RDF format</description>
+  </channel>
+  <item rdf:about="https://example.com/napoli-allegri">
+    <title>Napoli weigh Allegri future ahead of European clash</title>
+    <link>https://example.com/napoli-allegri</link>
+    <description>The Serie A champions decide after Tuesday's match.</description>
+    <dc:date>2026-12-06T10:00:00+01:00</dc:date>
+  </item>
+</rdf:RDF>

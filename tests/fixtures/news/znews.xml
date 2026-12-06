@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:slash="http://purl.org/rss/1.0/modules/slash/">
+  <channel>
+    <title>Thể thao - Znews RSS</title>
+    <description>Znews - Thể thao</description>
+    <link>https://znews.vn/the-thao.html</link>
+    <item>
+      <title>MU lại xuống thứ 19</title>
+      <description><![CDATA[<a href="https://znews.vn/mu-lai-xuong-thu-19-post1701548.html"><img src="https://photo.znews.vn/w660/Uploaded/example.jpg" /></a><br />Đêm 6/12, Sunderland bất ngờ quật ngã Newcastle 1-0 trên sân khách ở vòng 14 giải Ngoại hạng Anh.]]></description>
+      <pubDate>Mon, 07 Dec 2026 01:31:23 +0700</pubDate>
+      <link>https://znews.vn/mu-lai-xuong-thu-19-post1701548.html</link>
+      <guid>https://znews.vn/mu-lai-xuong-thu-19-post1701548.html</guid>
+      <slash:comments>0</slash:comments>
+    </item>
+    <item>
+      <title>Nhận định trận Lazio vs Atalanta: Cuộc chiến Top 4</title>
+      <description><![CDATA[Phong độ của Lazio và Atalanta trước trận cầu đinh vòng 14 Serie A.]]></description>
+      <pubDate>Mon, 07 Dec 2026 00:10:00 +0700</pubDate>
+      <link>https://znews.vn/nhan-dinh-lazio-atalanta-post1701500.html</link>
+      <guid>https://znews.vn/nhan-dinh-lazio-atalanta-post1701500.html</guid>
+    </item>
+    <item>
+      <title>Đội của Harry Kewell còn cách đỉnh bảng V-League 3 điểm</title>
+      <description><![CDATA[CLB Hà Nội thắng Hải Phòng 2-0 tối 6/12 trên sân Hàng Đẫy ở vòng 10 V.League.]]></description>
+      <pubDate>Sun, 06 Dec 2026 21:35:20 +0700</pubDate>
+      <link>https://znews.vn/doi-cua-harry-kewell-post1701531.html</link>
+      <guid>https://znews.vn/doi-cua-harry-kewell-post1701531.html</guid>
+    </item>
+  </channel>
+</rss>

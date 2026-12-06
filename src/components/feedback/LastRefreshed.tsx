@@ -18,14 +18,15 @@ export function SectionHeader({
 }: {
   title: string;
   emblem: ReactNode;
-  fetchedAt: string;
+  /** Null while nothing has been fetched, e.g. when every source failed. */
+  fetchedAt: string | null;
 }) {
   return (
     <header className="flex items-center gap-3">
       <div className="shrink-0">{emblem}</div>
       <div className="min-w-0">
         <h1 className="text-xl font-bold sm:text-2xl">{title}</h1>
-        <LastRefreshed fetchedAt={fetchedAt} />
+        {fetchedAt && <LastRefreshed fetchedAt={fetchedAt} />}
       </div>
     </header>
   );

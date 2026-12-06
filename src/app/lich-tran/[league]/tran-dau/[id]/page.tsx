@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { ListSkeleton, LoadError } from "@/components/feedback/DataNotice";
+import { MatchNewsSection } from "@/components/news/MatchNewsSection";
 import { LiveMatchDetail } from "@/components/schedule/LiveMatchDetail";
 import { leagueBySlug } from "@/lib/domain/leagues";
 import { getClubProfile, getMatchweekFixtures, getSeason } from "@/lib/server/football-data";
@@ -41,21 +42,28 @@ async function MatchDetail({ params }: { params: MatchParams }) {
 
   // The matchweek listing is refreshed more often than the season listing, so prefer its status and score.
   const matchday = found.matchday;
+  const now = nowMs();
   const [listing, profile] = await Promise.all([
     matchday === null ? Promise.resolve(null) : load(getMatchweekFixtures(league.code, matchday)),
     load(getClubProfile(found.home.id)),
   ]);
   const fresher = listing?.ok ? listing.data.find((match) => match.id === matchId) : undefined;
+  const match = fresher ?? found;
 
   return (
     <LiveMatchDetail
-      match={fresher ?? found}
+      match={match}
       league={league.code}
       emblemUrl={season.data.league.emblemUrl}
       venue={profile.ok ? profile.data.venue : null}
       fetchedAt={fresher && listing?.ok ? listing.fetchedAt : season.fetchedAt}
       stale={fresher && listing?.ok ? listing.stale : season.stale}
-      renderedAt={nowMs()}
+      renderedAt={now}
+      news={
+        <Suspense fallback={<ListSkeleton rows={2} label="Đang tải tin tức" />}>
+          <MatchNewsSection league={league.code} clubs={[match.home, match.away]} now={now} />
+        </Suspense>
+      }
     />
   );
 }

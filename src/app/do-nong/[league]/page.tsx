@@ -4,8 +4,11 @@ import { notFound } from "next/navigation";
 import { ListSkeleton } from "@/components/feedback/DataNotice";
 import { HotnessView } from "@/components/hotness/HotnessView";
 import { leagueBySlug } from "@/lib/domain/leagues";
+import { leaguePageMetadata } from "@/lib/server/league-route";
 
-export const metadata = { title: "Độ nóng" };
+export function generateMetadata({ params }: PageProps<"/do-nong/[league]">) {
+  return leaguePageMetadata(params, "Độ nóng");
+}
 
 /** `/do-nong/{league}` — this league at its current matchweek. */
 export default function LeagueHotnessPage({ params }: PageProps<"/do-nong/[league]">) {

@@ -4,8 +4,11 @@ import { notFound } from "next/navigation";
 import { ListSkeleton } from "@/components/feedback/DataNotice";
 import { ScheduleView } from "@/components/schedule/ScheduleView";
 import { leagueBySlug } from "@/lib/domain/leagues";
+import { leaguePageMetadata } from "@/lib/server/league-route";
 
-export const metadata = { title: "Lịch trận" };
+export function generateMetadata({ params }: PageProps<"/lich-tran/[league]">) {
+  return leaguePageMetadata(params, "Lịch trận");
+}
 
 /** `/lich-tran/{league}` — this league at its current matchweek. */
 export default function LeagueSchedulePage({ params }: PageProps<"/lich-tran/[league]">) {
