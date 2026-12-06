@@ -78,9 +78,15 @@ Khi đang chạy `npm run dev`, mở `/api/dev/news?league=PL` (hoặc `SA`) đ�
 
 Bộ test dùng Vitest + Testing Library, phủ các hàm thuần (chấm điểm độ nóng, tính bảng xếp hạng, quy đổi giờ UTC+7, so khớp bí danh CLB, nhãn và độ tươi của tin, cache với single-flight), lớp đọc feed RSS (tắt nguồn, quá giới hạn, tài liệu bị cắt, tấn công thực thể) và các component hiển thị đồng bộ. Mẫu phản hồi thật của nhà cung cấp nằm trong `tests/fixtures/football-data/`; các feed mẫu trong `tests/fixtures/news/` được viết theo cấu trúc của nguồn thật nhưng với nội dung tự compose.
 
+## Kiểm tra tự động (CI)
+
+Workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) chạy trên mỗi pull request và mỗi lần đẩy lên nhánh `main`, với bốn bước: `npm run typecheck`, `npm run lint`, `npm test` và `npm run build`. Các bước chạy trên cả Node 24 (sàn trong `engines`) lẫn Node 26 (bản Vercel dùng để triển khai).
+
+CI không có bí mật nào: bản dựng chạy mà không có `FOOTBALL_DATA_API_KEY`, vì trang đọc key lúc có yêu cầu. CI xanh mà không cần key cũng là bằng chứng rằng key không bị kéo vào bản dựng.
+
 ## Triển khai
 
-CI (GitHub Actions) chạy typecheck, lint và `next build` cho mỗi pull request; bản production được triển khai tự động từ nhánh `main`. Hướng dẫn chi tiết sẽ được bổ sung cùng bước cấu hình deploy.
+Bản production được triển khai tự động từ nhánh `main`; mỗi pull request có một bản preview riêng. Hướng dẫn cấu hình sẽ được bổ sung ngay sau khi bật triển khai.
 
 ## Cấu trúc thư mục
 
