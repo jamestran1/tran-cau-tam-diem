@@ -15,11 +15,11 @@
 
 ## 3. Match schedule
 
-- [ ] 3.1 Build the league + matchweek selection and match list (clubs, crest, status, score); verify manually against the provider's site for the same matchweek and with a unit test on the empty-matchweek state
-- [ ] 3.2 Implement current-matchweek defaulting and fixed-UTC+7 kickoff formatting (with next-day indicator); verify unit tests covering a 20:45 UK kickoff rendering as 03:45 (+1 day) Vietnam time
-- [ ] 3.3 Build the match detail view (status, score, kickoff, venue, matchweek, both crests, links to each club's season context); verify navigation from the list renders all fields for a finished match
-- [ ] 3.4 Add the `/api/matches/live` route and the client polling hook (30 s, only while a match in view is in play, stops otherwise); verify with a stubbed live fixture that the score updates without reload and polling stops after the final whistle
-- [ ] 3.5 Implement degraded states (cached data + stale notice + retry on provider outage; empty state when no fixtures); verify by pointing the client at an unreachable host in a dev flag
+- [x] 3.1 Build the league + matchweek selection and match list (clubs, crest, status, score); verify manually against the provider's site for the same matchweek and with a unit test on the empty-matchweek state
+- [x] 3.2 Implement current-matchweek defaulting and fixed-UTC+7 kickoff formatting (with next-day indicator); verify unit tests covering a 20:45 UK kickoff rendering as 03:45 (+1 day) Vietnam time
+- [x] 3.3 Build the match detail view (status, score, kickoff, venue, matchweek, both crests, links to each club's season context); verify navigation from the list renders all fields for a finished match
+- [x] 3.4 Add the `/api/matches/live` route and the client polling hook (30 s, only while a match in view is in play, stops otherwise); verify with a stubbed live fixture that the score updates without reload and polling stops after the final whistle
+- [x] 3.5 Implement degraded states (cached data + stale notice + retry on provider outage; empty state when no fixtures); verify by pointing the client at an unreachable host in a dev flag
 
 ## 4. Hotness engine
 

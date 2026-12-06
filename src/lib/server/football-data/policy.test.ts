@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { KICKOFF_GRACE_MS } from "@/lib/domain/match-status";
 import type { Match } from "@/lib/domain/types";
 import { fixturesTtlMs, TTL_MS } from "./policy";
 
@@ -35,10 +36,22 @@ describe("fixturesTtlMs", () => {
     expect(fixturesTtlMs([fixture()], KICKOFF_MS - 3 * 3600_000)).toBe(TTL_MS.fixtures);
   });
 
-  it("ignores kickoffs that are already in the past", () => {
+  it("ignores a kickoff that is long past, e.g. a record the provider never updated", () => {
     const stale = [fixture({ utcDate: "2026-12-06T12:00:00Z" })];
 
     expect(fixturesTtlMs(stale, KICKOFF_MS)).toBe(TTL_MS.fixtures);
+  });
+
+  it("treats a match past its kickoff but not yet reported as started as in play", () => {
+    // The provider's stale pre-match copy, fetched three minutes after the whistle.
+    expect(fixturesTtlMs([fixture()], KICKOFF_MS + 3 * 60_000)).toBe(TTL_MS.liveFixtures);
+    // With a match not started ahead of it in the same list, the past kickoff still wins.
+    const mixed = [fixture({ utcDate: "2026-12-06T15:00:00Z" }), fixture({ utcDate: "2026-12-08T20:00:00Z" })];
+    expect(fixturesTtlMs(mixed, KICKOFF_MS)).toBe(TTL_MS.liveFixtures);
+  });
+
+  it("goes back to the normal lifetime once such a match is long overdue", () => {
+    expect(fixturesTtlMs([fixture()], KICKOFF_MS + KICKOFF_GRACE_MS)).toBe(TTL_MS.fixtures);
   });
 
   it("uses the earliest of several upcoming kickoffs", () => {

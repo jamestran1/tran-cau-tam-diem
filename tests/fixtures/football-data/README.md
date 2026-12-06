@@ -19,5 +19,6 @@ Facts worth knowing when changing the mappings:
 - A season listing has no `season` on the envelope; each match carries its own `season` object.
 - Crests come as PNG URLs on `crests.football-data.org`, keyed by team id or by name.
 - The only position vocabulary is the coarse section (`Goalkeeper`, `Defence`, `Midfield`, `Offence`), used on both the scorers list and squad entries, and it can be `null`.
+- The listings are served from several cache nodes that disagree with each other. Now and then an answer is an **older copy** of the schedule — the whole round back to `TIMED`, or a state from midway through it — recognisable by a lower `resultSet.played` and `lastUpdated` values that are a day or more old. Measured on 2026-12-06 during a live round: between one answer in six and one in three, depending on the minute. Never trust a single answer right after a kickoff: the app checks each answer against the clock and against the copy it already holds (`src/lib/domain/fixtures.ts`) and asks once more when they disagree.
 
 Load them through `tests/helpers/fixtures.ts`. No fixture contains an API key.

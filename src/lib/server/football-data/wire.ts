@@ -44,6 +44,7 @@ export interface FdMatch {
   status: string | null;
   matchday: number | null;
   stage: string | null;
+  lastUpdated: string | null;
   homeTeam: FdTeam;
   awayTeam: FdTeam;
   score: FdScore | null;
@@ -57,7 +58,7 @@ export interface FdMatch {
  * the envelope.
  */
 export interface FdMatchesResponse {
-  competition: FdCompetition;
+  competition?: FdCompetition;
   filters?: { season?: string | null; matchday?: string | null } | null;
   matches: FdMatch[] | null;
 }

@@ -60,6 +60,7 @@ Mở [http://localhost:3000](http://localhost:3000).
 - Bảng vua phá lưới / kiến tạo chỉ gồm các cầu thủ **đã ghi bàn**: nhà cung cấp không trả cầu thủ chưa có bàn thắng, và không có dữ liệu thẻ phạt theo cầu thủ ở endpoint nào.
 - Trận đấu không kèm sân vận động và số phút đã đá. Sân vận động lấy từ hồ sơ CLB chủ nhà; số phút hiển thị là ước tính từ giờ kickoff.
 - Chuỗi phong độ không được cung cấp (`form: null`); ứng dụng tự tính từ kết quả các trận đã đá. Bảng xếp hạng "tính tới trước vòng X" (dùng cho điểm nóng của các vòng đã qua) cũng tự tính từ kết quả, nên thứ tự có thể khác bảng chính thức khi các đội bằng điểm và phải xét đối đầu.
+- Nhà cung cấp trả danh sách trận từ nhiều máy cache không đồng bộ với nhau, thi thoảng trả lại **bản cũ** (trận đã đá xong vẫn hiện “chưa đá”). Ứng dụng so sánh từng câu trả lời với đồng hồ và với bản đang giữ, rồi hỏi lại một lần khi thấy mâu thuẫn. Vì vậy ngay sau giờ đá, trận có thể hiện “Chờ cập nhật” trong khoảng một phút thay vì hiện sai trạng thái.
 
 ## Kiểm thử
 

@@ -100,6 +100,7 @@ describe("mapMatch", () => {
       matchday: 14,
       utcDate: "2026-12-05T12:30:00Z",
       status: "FINISHED",
+      lastUpdated: rawMatch(560676).lastUpdated,
       score: { home: 3, away: 0 },
       halfTimeScore: { home: 1, away: 0 },
       winner: "HOME",
@@ -301,9 +302,21 @@ describe("mapSeason", () => {
   });
 
   it("rejects a listing for a competition that was not requested", () => {
-    const foreign = { ...seasonSample, competition: { ...seasonSample.competition, code: "BL1" } };
+    const foreign: FdMatchesResponse = {
+      ...seasonSample,
+      competition: { id: 2002, name: "Bundesliga", code: "BL1", emblem: null },
+    };
 
     expect(() => mapSeason(foreign, "PL")).toThrow(ProviderError);
+    expect(() => mapSeason(foreign, "PL")).toThrow(/BL1/);
+  });
+
+  it("rejects a listing that names no competition with a provider error, not a crash", () => {
+    const anonymous: FdMatchesResponse = { ...seasonSample };
+    delete anonymous.competition;
+
+    expect(() => mapSeason(anonymous, "PL")).toThrow(ProviderError);
+    expect(() => mapSeason(anonymous, "PL")).toThrow(/competition none/);
   });
 });
 

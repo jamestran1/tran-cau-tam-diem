@@ -112,6 +112,7 @@ export function mapMatch(raw: FdMatch, league: LeagueCode): Match {
     matchday: typeof raw.matchday === "number" ? raw.matchday : null,
     utcDate: raw.utcDate,
     status: mapMatchStatus(raw.status),
+    lastUpdated: raw.lastUpdated ?? null,
     home: mapClub(raw.homeTeam),
     away: mapClub(raw.awayTeam),
     score: mapScore(raw.score?.fullTime),
@@ -186,9 +187,9 @@ export function mapScorers(response: FdScorersResponse): PlayerRecord[] {
     .sort((a, b) => b.goals - a.goals || b.assists - a.assists || a.name.localeCompare(b.name, "en"));
 }
 
-export function mapLeague(competition: FdCompetition, season: FdSeason): League | null {
-  const definition = LEAGUES[competition.code as LeagueCode];
-  if (!definition) {
+export function mapLeague(competition: FdCompetition | undefined, season: FdSeason): League | null {
+  const definition = competition ? LEAGUES[competition.code as LeagueCode] : undefined;
+  if (!competition || !definition) {
     return null;
   }
   return {
@@ -215,7 +216,7 @@ export function mapSeason(response: FdMatchesResponse, league: LeagueCode): Seas
   const mapped = mapLeague(response.competition, season);
   if (!mapped) {
     throw new ProviderError("invalid_response", {
-      message: `Provider returned competition ${response.competition.code} where ${league} was requested`,
+      message: `Provider returned competition ${response.competition?.code ?? "none"} where ${league} was requested`,
     });
   }
   return { league: mapped, matches: (response.matches ?? []).map((match) => mapMatch(match, league)) };

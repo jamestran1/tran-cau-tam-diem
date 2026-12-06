@@ -7,22 +7,49 @@
  */
 import "server-only";
 
-import type { ClubProfile, LeagueCode, PlayerRecord, Standing } from "@/lib/domain/types";
+import type { ClubProfile, LeagueCode, Match, PlayerRecord, Standing } from "@/lib/domain/types";
+import { contradictsClock, isBehindSnapshot, reconcileMatches, reconcileWithPrevious } from "@/lib/domain/fixtures";
 import { cleanSheetCount, recentForm } from "@/lib/domain/standings";
-import { getSharedCache, type Cached } from "../cache";
+import { getSharedCache, type Cached, type TtlResolver } from "../cache";
+import { nowMs } from "../clock";
 import { footballData } from "./client";
 import { mapClubProfile, mapScorers, mapSeason, mapStandingsRows, type SeasonPayload } from "./mappers";
 import { fixturesTtlMs, SCORERS_LIMIT, TTL_MS } from "./policy";
 import type { FdMatchesResponse, FdScorersResponse, FdStandingsResponse, FdTeamResponse } from "./wire";
 
+export type { SeasonPayload };
+
+/** The season listing follows the same lifetime as any fixture list: short while a match is in play, cut at the next kickoff. */
+const seasonTtl: TtlResolver<SeasonPayload> = (season, fetchedAtMs) => fixturesTtlMs(season.matches, fetchedAtMs);
+
+/**
+ * The provider answers from several cache nodes, and one of them now and then
+ * serves a copy of the schedule that is a day old. Such an answer is worth a
+ * second attempt straight away: it is either behind what is already held or it
+ * contradicts the clock.
+ */
+function isStaleFixtures(loaded: Match[], previous: Match[] | undefined): boolean {
+  return contradictsClock(loaded, nowMs()) || isBehindSnapshot(loaded, previous);
+}
+
+function isStaleSeason(loaded: SeasonPayload, previous: SeasonPayload | undefined): boolean {
+  return isStaleFixtures(loaded.matches, previous?.matches);
+}
+
 /** The league's whole current season: every fixture with status and score. */
 export function getSeason(league: LeagueCode): Promise<Cached<SeasonPayload>> {
-  return getSharedCache().get(`season:${league}`, TTL_MS.fixtures, async () =>
-    mapSeason(await footballData.get<FdMatchesResponse>(`/competitions/${league}/matches`), league),
+  return getSharedCache().get(
+    `season:${league}`,
+    seasonTtl,
+    async () => mapSeason(await footballData.get<FdMatchesResponse>(`/competitions/${league}/matches`), league),
+    {
+      reconcile: (previous, next) => ({ ...next, matches: reconcileMatches(next.matches, previous?.matches ?? []) }),
+      retryIf: isStaleSeason,
+    },
   );
 }
 
-export async function getSeasonMatches(league: LeagueCode): Promise<Cached<SeasonPayload["matches"]>> {
+export async function getSeasonMatches(league: LeagueCode): Promise<Cached<Match[]>> {
   const season = await getSeason(league);
   return { data: season.data.matches, fetchedAt: season.fetchedAt, stale: season.stale };
 }
@@ -33,11 +60,31 @@ export async function getLeague(league: LeagueCode): Promise<Cached<SeasonPayloa
   return { data: season.data.league, fetchedAt: season.fetchedAt, stale: season.stale };
 }
 
-/** Fixtures of one matchday, kept fresh while any of them is in play. */
-export function getMatchdayMatches(league: LeagueCode, matchday: number): Promise<Cached<SeasonPayload["matches"]>> {
-  return getSharedCache().get(`matchday:${league}:${matchday}`, fixturesTtlMs, async () =>
-    mapSeason(await footballData.get<FdMatchesResponse>(`/competitions/${league}/matches?matchday=${matchday}`), league).matches,
+/** Fixtures of one matchday straight from the matchday listing, kept fresh while any of them is in play. */
+export function getMatchdayMatches(league: LeagueCode, matchday: number): Promise<Cached<Match[]>> {
+  return getSharedCache().get(
+    `matchday:${league}:${matchday}`,
+    fixturesTtlMs,
+    async () =>
+      mapSeason(await footballData.get<FdMatchesResponse>(`/competitions/${league}/matches?matchday=${matchday}`), league)
+        .matches,
+    { reconcile: reconcileWithPrevious, retryIf: isStaleFixtures },
   );
+}
+
+/**
+ * Fixtures of one matchweek for display: the matchday listing, reconciled
+ * against the season listing so a stale pre-match snapshot from the provider
+ * cannot show a played match as not started.
+ */
+export async function getMatchweekFixtures(league: LeagueCode, matchday: number): Promise<Cached<Match[]>> {
+  const [listing, season] = await Promise.all([getMatchdayMatches(league, matchday), getSeasonMatches(league)]);
+  const fromSeason = season.data.filter((match) => match.matchday === matchday);
+  return {
+    data: reconcileMatches(listing.data, fromSeason),
+    fetchedAt: listing.fetchedAt > season.fetchedAt ? listing.fetchedAt : season.fetchedAt,
+    stale: listing.stale || season.stale,
+  };
 }
 
 /**

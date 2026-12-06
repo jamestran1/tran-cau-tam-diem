@@ -67,6 +67,8 @@ export interface Match {
   /** Kickoff as an ISO-8601 instant in UTC. */
   utcDate: string;
   status: MatchStatus;
+  /** When the provider last changed anything about this match, as an ISO-8601 instant. */
+  lastUpdated: string | null;
   home: Club;
   away: Club;
   /** Final score, or the running score while the match is in play. */

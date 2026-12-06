@@ -25,6 +25,8 @@ interface Entry<T> {
   /** The refresh attempt currently running, shared by every caller that arrives meanwhile. */
   inflight: Promise<Cached<T>> | null;
   failedAtMs: number | null;
+  /** Why the last load failed, while there is no data to serve instead. */
+  failure: unknown;
 }
 
 export interface TtlCacheOptions {
@@ -60,7 +62,7 @@ function deepFreeze<T>(value: T): T {
 }
 
 function emptyEntry<T>(): Entry<T> {
-  return { data: undefined, hasData: false, fetchedAtMs: 0, expiresAtMs: 0, inflight: null, failedAtMs: null };
+  return { data: undefined, hasData: false, fetchedAtMs: 0, expiresAtMs: 0, inflight: null, failedAtMs: null, failure: null };
 }
 
 function result<T>(entry: Entry<T>, nowMs: number): Cached<T> {
@@ -69,6 +71,21 @@ function result<T>(entry: Entry<T>, nowMs: number): Cached<T> {
     fetchedAt: new Date(entry.fetchedAtMs).toISOString(),
     stale: nowMs >= entry.expiresAtMs,
   };
+}
+
+export interface CacheGetOptions<T> {
+  /**
+   * Merges a freshly loaded value with the value it is about to replace.
+   * For sources that answer inconsistently, this keeps a refresh from
+   * moving the data backwards.
+   */
+  reconcile?: (previous: T | undefined, next: T) => T;
+  /**
+   * Rejects a freshly loaded value, e.g. because the source served an older
+   * copy than the one already held. The loader then runs once more; the second
+   * answer is used unless it fails, in which case the first one is kept.
+   */
+  retryIf?: (loaded: T, previous: T | undefined) => boolean;
 }
 
 export class TtlCache {
@@ -91,14 +108,24 @@ export class TtlCache {
    *   while it is running; they all receive the same result.
    * - Expired entry whose refresh fails: the previous value is returned with
    *   `stale: true` instead of the error being surfaced.
-   * - Missing entry whose load fails: the error is rethrown to every caller.
+   * - Missing entry whose load fails: the error is rethrown to every caller,
+   *   and the source is not asked again until the retry cooldown has passed,
+   *   so an outage costs one attempt per cooldown window, not one per request.
    */
-  get<T>(key: string, ttl: TtlResolver<T>, loader: () => Promise<T>): Promise<Cached<T>> {
+  get<T>(key: string, ttl: TtlResolver<T>, loader: () => Promise<T>, options: CacheGetOptions<T> = {}): Promise<Cached<T>> {
     const nowMs = this.now();
     const existing = this.entries.get(key) as Entry<T> | undefined;
 
     if (existing?.inflight) {
       return existing.inflight;
+    }
+    if (
+      existing &&
+      !existing.hasData &&
+      existing.failedAtMs !== null &&
+      nowMs - existing.failedAtMs < this.retryCooldownMs
+    ) {
+      return Promise.reject(existing.failure);
     }
     if (existing?.hasData) {
       const coolingDown =
@@ -110,7 +137,7 @@ export class TtlCache {
 
     this.sweep(nowMs);
     const entry = existing ?? emptyEntry<T>();
-    const attempt = this.attempt(key, entry, ttl, loader);
+    const attempt = this.attempt(key, entry, ttl, loader, options.reconcile, options.retryIf);
     entry.inflight = attempt;
     this.entries.set(key, entry);
     return attempt;
@@ -126,11 +153,14 @@ export class TtlCache {
     entry: Entry<T>,
     ttl: TtlResolver<T>,
     loader: () => Promise<T>,
+    reconcile: CacheGetOptions<T>["reconcile"],
+    retryIf: CacheGetOptions<T>["retryIf"],
   ): Promise<Cached<T>> {
     try {
-      const data = deepFreeze(await loader());
+      const loaded = await this.accepted(await loader(), entry, loader, retryIf);
+      const data = reconcile && entry.hasData ? reconcile(entry.data, loaded) : loaded;
       const fetchedAtMs = this.now();
-      entry.data = data;
+      entry.data = deepFreeze(data);
       entry.hasData = true;
       entry.fetchedAtMs = fetchedAtMs;
       entry.expiresAtMs = fetchedAtMs + resolveTtlMs(ttl, data, fetchedAtMs);
@@ -140,14 +170,31 @@ export class TtlCache {
       entry.failedAtMs = this.now();
       entry.inflight = null;
       if (!entry.hasData) {
-        // Nothing to fall back on: drop the entry so the next call retries.
-        this.entries.delete(key);
+        // Nothing to fall back on: answer with this failure until the retry cooldown has passed.
+        entry.failure = error;
         throw error;
       }
       // A previous value exists: keep serving it, flagged stale, instead of surfacing the outage.
       return result(entry, this.now());
     } finally {
       entry.inflight = null;
+    }
+  }
+
+  /** Asks once more when the first answer is rejected. A failed second attempt keeps the first answer. */
+  private async accepted<T>(
+    first: T,
+    entry: Entry<T>,
+    loader: () => Promise<T>,
+    retryIf: CacheGetOptions<T>["retryIf"],
+  ): Promise<T> {
+    if (!retryIf || !retryIf(first, entry.hasData ? entry.data : undefined)) {
+      return first;
+    }
+    try {
+      return await loader();
+    } catch {
+      return first;
     }
   }
 
