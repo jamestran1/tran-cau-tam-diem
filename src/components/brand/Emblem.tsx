@@ -22,6 +22,11 @@ interface EmblemProps {
   size?: number;
   /** Load immediately instead of when scrolled into view. Use for above-the-fold emblems. */
   priority?: boolean;
+  /**
+   * Draw the image on a small white tile. League logos are dark marks on
+   * transparency, and all but vanish on the app's dark surfaces.
+   */
+  onLightTile?: boolean;
   className?: string;
 }
 
@@ -29,7 +34,7 @@ interface EmblemProps {
  * A club crest or league logo. When the image is missing or fails to load, an
  * initials badge in the owner's colours takes its place.
  */
-export function Emblem({ src, alt, initials, colors, title, size = 32, priority, className }: EmblemProps) {
+export function Emblem({ src, alt, initials, colors, title, size = 32, priority, onLightTile = false, className }: EmblemProps) {
   const [failed, setFailed] = useState(false);
   const box: CSSProperties = { width: size, height: size };
   // Without an accessible name the emblem is decorative: no title either, or
@@ -67,8 +72,8 @@ export function Emblem({ src, alt, initials, colors, title, size = 32, priority,
       sizes={`${size}px`}
       priority={priority}
       onError={() => setFailed(true)}
-      className={`shrink-0 rounded-md object-contain ${className ?? ""}`}
-      style={box}
+      className={`shrink-0 rounded-md object-contain ${onLightTile ? "bg-white ring-1 ring-black/10" : ""} ${className ?? ""}`}
+      style={onLightTile ? { ...box, padding: Math.max(1, Math.round(size * 0.08)) } : box}
     />
   );
 }

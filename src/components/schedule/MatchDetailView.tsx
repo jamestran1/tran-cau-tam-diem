@@ -87,6 +87,8 @@ export function MatchDetailView({ match, league, emblemUrl, venue, fetchedAt, st
 
   return (
     <article className="flex flex-col gap-4">
+      {/* The score card is the visible title. This heading says the same for screen readers and search engines. */}
+      <h1 className="sr-only">{`${match.home.name} – ${match.away.name}, vòng ${match.matchday ?? "?"} ${definition.nameVi}`}</h1>
       <Link href={paths.schedule(league, match.matchday)} className="text-sm font-medium text-accent hover:underline">
         ‹ Lịch trận vòng {match.matchday ?? ""}
       </Link>

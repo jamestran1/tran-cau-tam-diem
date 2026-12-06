@@ -41,8 +41,8 @@
 
 ## 7. Branding and app shell
 
-- [ ] 7.1 Build the `<Crest>` component with provider-image loading and initials-badge fallback (club color map for all 40 clubs); verify the fallback renders when an image URL 404s (unit test with a bad URL) and that every match/list/table entry shows crests plus the league logo
-- [ ] 7.2 Apply the responsive Vietnamese shell (navigation across schedule, ranking, standings, scorers, news); verify no horizontal scrolling at 360 px width and that copy renders in Vietnamese
+- [x] 7.1 Build the `<Crest>` component with provider-image loading and initials-badge fallback (club color map for all 40 clubs); verify the fallback renders when an image URL 404s (unit test with a bad URL) and that every match/list/table entry shows crests plus the league logo
+- [x] 7.2 Apply the responsive Vietnamese shell (navigation across schedule, ranking, standings, scorers, news); verify no horizontal scrolling at 360 px width and that copy renders in Vietnamese
 
 ## 8. CI, GitHub, and deployment
 

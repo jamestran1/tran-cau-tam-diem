@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Crest } from "@/components/brand/Crest";
+import { LeagueLogo } from "@/components/brand/LeagueLogo";
 import { EmptyState } from "@/components/feedback/DataNotice";
 import { scoreText } from "@/components/schedule/MatchList";
 import { compactClubName } from "@/lib/clubs/names";
@@ -112,9 +113,14 @@ export function HotnessRanking({ league, ranked, now = 0 }: HotnessRankingProps)
                   </span>
                 </span>
               </div>
-              <p className="mt-2 text-xs">
-                <span className={`font-semibold ${TIER_TEXT[hotness.tier]}`}>{TIER_LABELS_VI[hotness.tier]}</span>
-                <span className="text-muted"> · {contextLabel(match, league, now)}</span>
+              {/* Every match entry carries the league's mark beside the clubs' crests, as on the schedule. */}
+              <p className="mt-2 flex items-start gap-1.5 text-xs">
+                <LeagueLogo league={league} alt="" size={14} />
+                {/* One run of text, so the line can break where it likes and not at the separator. */}
+                <span>
+                  <span className={`font-semibold ${TIER_TEXT[hotness.tier]}`}>{TIER_LABELS_VI[hotness.tier]}</span>
+                  <span className="text-muted"> · {contextLabel(match, league, now)}</span>
+                </span>
               </p>
               {hotness.reasons.length > 0 ? (
                 <ul className="mt-2 flex flex-wrap gap-1.5">

@@ -15,7 +15,8 @@
   --accent: #047857;
   --accent-strong: #065f46;
   --accent-foreground: #ffffff;
-  --live: #dc2626;
+  /* A touch darker than the usual red, so the smallest live labels still reach 4.5:1 on every surface. */
+  --live: #c81e1e;
   --live-soft: #fee2e2;
   /* The three hotness tiers (docs/hotness.md), each as a text colour and a background for its badge. */
   --hot: #c2410c;

@@ -9,8 +9,10 @@ vi.mock("server-only", () => ({}));
 
 // next/image relies on the browser and the image optimizer; stand in a plain
 // image so tests can still inspect sources, alternative text and load errors.
+// `priority` is next/image's own loading hint, not an attribute of `<img>`.
 vi.mock("next/image", () => ({
-  default: (props: Record<string, unknown>) => createElement("img", props),
+  default: (props: Record<string, unknown>) =>
+    createElement("img", Object.fromEntries(Object.entries(props).filter(([name]) => name !== "priority"))),
 }));
 
 // next/link needs the router, which unit tests do not install.

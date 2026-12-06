@@ -26,6 +26,7 @@ export function LeagueLogo({ league, emblemUrl, alt, size = 20, className }: Lea
       colors={LEAGUE_BADGE_COLORS[league]}
       title={definition.nameVi}
       size={size}
+      onLightTile
       className={className}
     />
   );
