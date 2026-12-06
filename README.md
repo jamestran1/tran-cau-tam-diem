@@ -86,7 +86,36 @@ CI không có bí mật nào: bản dựng chạy mà không có `FOOTBALL_DATA_
 
 ## Triển khai
 
-Bản production được triển khai tự động từ nhánh `main`; mỗi pull request có một bản preview riêng. Hướng dẫn cấu hình sẽ được bổ sung ngay sau khi bật triển khai.
+Ứng dụng chạy trên [Vercel](https://vercel.com) (gói Hobby, miễn phí) và được triển khai tự động từ GitHub:
+
+- mỗi pull request có một bản **preview** riêng, Vercel gửi địa chỉ preview vào chính pull request đó;
+- mỗi lần gộp vào `main` tạo một bản **production** mới.
+
+### Bật triển khai cho một repo mới
+
+1. Đẩy mã lên GitHub, nhánh `main`.
+2. Tạo project Vercel từ repo đó — trên dashboard chọn *Add New… → Project* rồi import repo, hoặc bằng CLI:
+
+   ```bash
+   npx vercel link --yes --project tran-cau-tam-diem
+   npx vercel git connect https://github.com/jamestran1/tran-cau-tam-diem
+   ```
+
+   Vercel tự nhận Next.js; không cần đổi Build Command hay Output Directory, và dự án không có `vercel.json`.
+3. Thêm `FOOTBALL_DATA_API_KEY` cho cả ba môi trường (Production, Preview, Development) **trước lần triển khai đầu tiên**. Thiếu key thì bản dựng vẫn thành công nhưng các trang dữ liệu chỉ hiện "Không thể hiển thị dữ liệu — Chưa cấu hình khóa truy cập"; thêm key xong phải triển khai lại (Redeploy) thì mới có hiệu lực. Bằng CLI, lệnh đọc giá trị từ stdin:
+
+   ```bash
+   npx vercel env add FOOTBALL_DATA_API_KEY --environment production,preview,development
+   ```
+
+4. Từ đó cứ đẩy lên `main` hoặc mở pull request, Vercel tự dựng.
+
+### Những điểm cần biết
+
+- **Node.js**: Vercel chọn theo `engines.node` trong `package.json` (`>=24.15.0`), hiện là Node 26.x.
+- **Key không nằm trong bản dựng**: Vercel có key lúc dựng, nhưng `next build` không đọc tới nó — CI dựng được mà không có key là bằng chứng. Key chỉ được đọc trên server khi có yêu cầu.
+- **Giới hạn gói miễn phí trên Vercel**: cache dữ liệu nằm trong bộ nhớ của từng instance. Khi lưu lượng tăng, nhiều instance có thể cùng hỏi nhà cung cấp, nên giới hạn 10 yêu cầu/phút vẫn có thể bị chạm; lúc đó trang hiện dữ liệu cũ kèm cảnh báo thay vì báo lỗi.
+- **CI và triển khai là hai luồng riêng**: Vercel dựng ngay khi có push, không đợi CI. Muốn CI chặn thay đổi lỗi type/lint thì bật branch protection cho `main` (bắt buộc hai check `Node 24` và `Node 26` đạt trước khi gộp).
 
 ## Cấu trúc thư mục
 
