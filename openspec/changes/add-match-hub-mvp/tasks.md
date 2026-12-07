@@ -47,9 +47,9 @@
 ## 8. CI, GitHub, and deployment
 
 - [x] 8.1 Add the GitHub Actions workflow (`tsc --noEmit`, lint, `next build`) on PRs; verify it runs green on a throwaway PR (or workflow_dispatch) against the pushed repo
-- [ ] 8.2 Push the app to `github.com/jamestran1/tran-cau-tam-diem` (main branch); verify the repo renders with the app's README (setup, env, deploy notes)
-- [ ] 8.3 Import the repo into Vercel (Hobby), set `FOOTBALL_DATA_API_KEY`, deploy production; verify the HTTPS URL loads with real data, a crest renders, and a PR opened afterwards gets a working preview URL
-- [ ] 8.4 Run an end-to-end smoke pass against production (schedule, ranking, standings, scorers, news, one live window if timed luckily) and record any follow-ups in the change notes; verify every spec scenario either holds or a follow-up is filed
+- [x] 8.2 Push the app to `github.com/jamestran1/tran-cau-tam-diem` (main branch); verify the repo renders with the app's README (setup, env, deploy notes)
+- [x] 8.3 Import the repo into Vercel (Hobby), set `FOOTBALL_DATA_API_KEY`, deploy production; verify the HTTPS URL loads with real data, a crest renders, and a PR opened afterwards gets a working preview URL
+- [x] 8.4 Run an end-to-end smoke pass against production (schedule, ranking, standings, scorers, news, one live window if timed luckily) and record any follow-ups in the change notes; verify every spec scenario either holds or a follow-up is filed
 
 ## Workflow follow-up
 

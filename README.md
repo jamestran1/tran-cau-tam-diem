@@ -86,7 +86,7 @@ CI không có bí mật nào: bản dựng chạy mà không có `FOOTBALL_DATA_
 
 ## Triển khai
 
-Ứng dụng chạy trên [Vercel](https://vercel.com) (gói Hobby, miễn phí) và được triển khai tự động từ GitHub:
+Ứng dụng chạy trên [Vercel](https://vercel.com) (gói Hobby, miễn phí) và được triển khai tự động từ GitHub. Bản production hiện ở **https://tran-cau-tam-diem.vercel.app**.
 
 - mỗi pull request có một bản **preview** riêng, Vercel gửi địa chỉ preview vào chính pull request đó;
 - mỗi lần gộp vào `main` tạo một bản **production** mới.
@@ -102,6 +102,11 @@ CI không có bí mật nào: bản dựng chạy mà không có `FOOTBALL_DATA_
    ```
 
    Vercel tự nhận Next.js; không cần đổi Build Command hay Output Directory, và dự án không có `vercel.json`.
+
+   Hai điều đã vấp phải khi làm theo cách CLI:
+
+   - `git connect` có thể báo không nối được repo dù địa chỉ đúng: Vercel chưa thấy repo đó. Cấp quyền cho Vercel GitHub App với repo (GitHub → *Settings → Applications → Vercel → Configure*), rồi nối repo từ dashboard của project (*Settings → Git*); bước này đồng bộ lại quyền cho Vercel.
+   - `vercel link` tự thêm `VERCEL_OIDC_TOKEN` vào `.env.local` và một dòng `.env*` vào cuối `.gitignore`. Dòng đó nằm sau `!.env.example` nên khiến `.env.example` bị coi là file ignore: xoá đi, các luật sẵn có đã bao đủ.
 3. Thêm `FOOTBALL_DATA_API_KEY` cho cả ba môi trường (Production, Preview, Development) **trước lần triển khai đầu tiên**. Thiếu key thì bản dựng vẫn thành công nhưng các trang dữ liệu chỉ hiện "Không thể hiển thị dữ liệu — Chưa cấu hình khóa truy cập"; thêm key xong phải triển khai lại (Redeploy) thì mới có hiệu lực. Bằng CLI, lệnh đọc giá trị từ stdin:
 
    ```bash
@@ -113,6 +118,8 @@ CI không có bí mật nào: bản dựng chạy mà không có `FOOTBALL_DATA_
 ### Những điểm cần biết
 
 - **Node.js**: Vercel chọn theo `engines.node` trong `package.json` (`>=24.15.0`), hiện là Node 26.x.
+- **Bản preview cần đăng nhập**: theo mặc định Vercel bảo vệ mọi URL trừ miền production bằng Vercel Authentication, nên địa chỉ preview của pull request chỉ mở được sau khi đăng nhập bằng tài khoản Vercel của chủ project. Muốn preview công khai thì tắt trong *Settings → Deployment Protection*.
+- **Bản deploy đầu tiên luôn là production**, kể cả khi một nhánh pull request kích hoạt nó.
 - **Key không nằm trong bản dựng**: Vercel có key lúc dựng, nhưng `next build` không đọc tới nó — CI dựng được mà không có key là bằng chứng. Key chỉ được đọc trên server khi có yêu cầu.
 - **Giới hạn gói miễn phí trên Vercel**: cache dữ liệu nằm trong bộ nhớ của từng instance. Khi lưu lượng tăng, nhiều instance có thể cùng hỏi nhà cung cấp, nên giới hạn 10 yêu cầu/phút vẫn có thể bị chạm; lúc đó trang hiện dữ liệu cũ kèm cảnh báo thay vì báo lỗi.
 - **CI và triển khai là hai luồng riêng**: Vercel dựng ngay khi có push, không đợi CI. Muốn CI chặn thay đổi lỗi type/lint thì bật branch protection cho `main` (bắt buộc hai check `Node 24` và `Node 26` đạt trước khi gộp).
