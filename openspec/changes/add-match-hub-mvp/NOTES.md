@@ -84,7 +84,9 @@ was checked and how, or a follow-up it is covered by. Follow-ups are numbered an
 - **F2 — Cache on serverless.** The provider cache is in the memory of each serverless instance.
   Under load Vercel runs several instances, each asking the provider on its own, so the free tier's
   10 requests a minute can still be reached; the pages then show cached data with a warning. No load
-  test was run. A shared store (Vercel Data Cache or KV) would remove the risk.
+  test was run. In the first half hour after going live the runtime log held one
+  `Provider request timed out`; six smoke passes in the following minutes were clean. A shared
+  store (Vercel Data Cache or KV) would remove the risk.
 - **F3 — News matching is keyword-based.** Labels come from headline keywords, feeds are public and
   unstable, and a city name can be mistaken for a club (Roma, Milano, Como). The source list lives in
   `src/lib/server/news/sources.ts`.
