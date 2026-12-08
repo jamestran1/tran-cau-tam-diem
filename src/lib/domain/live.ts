@@ -46,8 +46,15 @@ export function applyLiveUpdates(matches: readonly Match[], updates: readonly Li
 /** Browser-facing route that serves {@link LivePayload} for one matchweek. */
 export const LIVE_ENDPOINT_PATH = "/api/matches/live";
 
-export function liveEndpointUrl(league: LeagueCode, matchday: number): string {
-  return `${LIVE_ENDPOINT_PATH}?league=${league}&matchday=${matchday}`;
+/** The URL that serves live updates of one round: a matchday or a knockout stage. */
+export function liveEndpointUrl(league: LeagueCode, round: string): string {
+  const params = new URLSearchParams({ league });
+  if (/^\d+$/.test(round)) {
+    params.set("matchday", round);
+  } else {
+    params.set("stage", round);
+  }
+  return `${LIVE_ENDPOINT_PATH}?${params.toString()}`;
 }
 
 const HALF_TIME_START_MIN = 46;

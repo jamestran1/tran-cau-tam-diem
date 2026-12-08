@@ -87,4 +87,29 @@ describe("StandingsTable", () => {
     expect(forms).toEqual(["THBTT", "—", "BB"]);
     expect(screen.getByRole("img", { name: "Phong độ: thắng, hòa, thua, thắng, thắng" })).toBeTruthy();
   });
+
+  it("keeps a league table free of zones and their legend", () => {
+    render(<StandingsTable league="PL" standings={standings()} />);
+
+    expect(screen.queryByText(/đi thẳng vòng 1\/8/)).toBeNull();
+    for (const cell of screen.getAllByRole("rowheader")) {
+      expect(cell.className).not.toMatch(/border-l-accent|border-l-warm/);
+    }
+  });
+
+  it("marks a cup's qualification zones and explains them in a legend", () => {
+    const cupTable = Array.from({ length: 36 }, (_, index) => row(index + 1));
+    render(<StandingsTable league="CL" standings={cupTable} />);
+
+    const rows = screen.getAllByRole("rowheader");
+    expect(rows).toHaveLength(36);
+    // Top 8 carry the direct-qualification edge, 9–24 the play-off edge, 25+ none.
+    expect(rows.slice(0, 8).every((cell) => cell.className.includes("border-l-accent"))).toBe(true);
+    expect(rows.slice(8, 24).every((cell) => cell.className.includes("border-l-warm"))).toBe(true);
+    expect(rows.slice(24).every((cell) => !cell.className.includes("border-l-accent") && !cell.className.includes("border-l-warm"))).toBe(true);
+
+    const legend = screen.getByText("1–8: đi thẳng vòng 1/8").closest("p");
+    expect(legend?.textContent).toContain("9–24: vào vòng play-off");
+    expect(legend?.textContent).toContain("25 trở đi: bị loại");
+  });
 });

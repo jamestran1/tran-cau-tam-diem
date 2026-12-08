@@ -10,7 +10,7 @@ export const LIVE_POLL_INTERVAL_MS = 30_000;
 /** A match kicking off within this window is picked up without a reload. */
 export const KICKOFF_WATCH_WINDOW_MS = 60 * 60_000;
 /** Extra wait after a kickoff so the provider has flipped the status. */
-const KICKOFF_SETTLE_MS = 2_000;
+export const KICKOFF_SETTLE_MS = 2_000;
 /** How soon after mounting the browser's clock takes over from the server's. */
 const CLOCK_SETTLE_MS = 1_000;
 /** How often the estimated minute of play is recomputed. */
@@ -18,7 +18,8 @@ const CLOCK_TICK_MS = 30_000;
 
 export interface UseLiveMatchesOptions {
   league: LeagueCode;
-  matchday: number;
+  /** The round being watched: a matchday key (`"6"`) or a knockout stage. */
+  round: string;
   /** Fixtures as rendered on the server. */
   initialMatches: Match[];
   fetchImpl?: typeof fetch;
@@ -51,7 +52,7 @@ export interface LiveMatchesState {
  */
 export function useLiveMatches({
   league,
-  matchday,
+  round,
   initialMatches,
   fetchImpl = fetch,
   now = Date.now,
@@ -73,7 +74,7 @@ export function useLiveMatches({
     }
     inFlight.current = true;
     try {
-      const response = await fetchImpl(liveEndpointUrl(league, matchday), { cache: "no-store" });
+      const response = await fetchImpl(liveEndpointUrl(league, round), { cache: "no-store" });
       if (!response.ok) {
         throw new Error(`live endpoint responded ${response.status}`);
       }
@@ -88,7 +89,7 @@ export function useLiveMatches({
     } finally {
       inFlight.current = false;
     }
-  }, [league, matchday, fetchImpl]);
+  }, [league, round, fetchImpl]);
 
   useEffect(() => {
     if (live) {

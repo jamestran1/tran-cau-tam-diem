@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { currentMatchday, groupByVietnamDay, matchdaysWithFixtures } from "./matchweek";
+import {
+  currentMatchday,
+  currentRound,
+  fixturesOfRound,
+  groupByVietnamDay,
+  legLabels,
+  matchdayOfRound,
+  matchdaysWithFixtures,
+  roundKeyOf,
+  roundOptions,
+} from "./matchweek";
+import { LEAGUES } from "./leagues";
 import type { Club, Match, MatchStatus } from "./types";
 
 const club = (id: number): Club => ({ id, name: `Club ${id}`, shortName: `Club ${id}`, tla: `C${id}`, crestUrl: null });
@@ -10,6 +21,7 @@ function fixture(id: number, matchday: number, utcDate: string, status: MatchSta
     league: "PL",
     seasonStartYear: 2026,
     matchday,
+    stage: "LEAGUE_STAGE",
     utcDate,
     status,
     lastUpdated: null,
@@ -18,6 +30,19 @@ function fixture(id: number, matchday: number, utcDate: string, status: MatchSta
     score: status === "FINISHED" ? { home: 1, away: 0 } : { home: null, away: null },
     halfTimeScore: { home: null, away: null },
     winner: status === "FINISHED" ? "HOME" : null,
+  };
+}
+
+/** A Champions League match: a league-phase matchday or a knockout stage. */
+function cupFixture(id: number, options: { stage?: string; matchday?: number | null; utcDate: string; status?: MatchStatus; homeId?: number; awayId?: number }): Match {
+  const base = fixture(id, options.matchday ?? 1, options.utcDate, options.status ?? "TIMED");
+  return {
+    ...base,
+    league: "CL",
+    stage: options.stage ?? "LEAGUE_STAGE",
+    matchday: options.matchday ?? null,
+    home: club(options.homeId ?? id * 2),
+    away: club(options.awayId ?? id * 2 + 1),
   };
 }
 
@@ -128,5 +153,88 @@ describe("groupByVietnamDay", () => {
     );
 
     expect(groups.map((group) => group.dateKey)).toEqual(["2026-12-05", "2026-12-09"]);
+  });
+});
+
+describe("cup rounds", () => {
+  const CL = LEAGUES.CL;
+  /** The cup as it stands in December 2026: league-phase matchdays, no knockout published. */
+  const leaguePhase = [
+    ...Array.from({ length: 8 }, (_, index) => cupFixture(100 + index, { matchday: 6, utcDate: "2026-12-08T17:45:00Z" })),
+    ...Array.from({ length: 8 }, (_, index) => cupFixture(200 + index, { matchday: 5, utcDate: "2026-11-26T17:45:00Z", status: "FINISHED" })),
+  ];
+  const DECEMBER = Date.parse("2026-12-07T12:00:00Z");
+
+  it("keys a match by its knockout stage, falling back to its matchday in the league phase", () => {
+    expect(roundKeyOf(cupFixture(1, { matchday: 6, utcDate: "2026-12-08T17:45:00Z" }))).toBe("6");
+    expect(roundKeyOf(cupFixture(2, { stage: "QUARTER_FINALS", utcDate: "2027-04-07T19:00:00Z" }))).toBe("QUARTER_FINALS");
+    expect(matchdayOfRound("6")).toBe(6);
+    expect(matchdayOfRound("QUARTER_FINALS")).toBeNull();
+  });
+
+  it("lists every league-phase matchday, then each knockout round once its fixtures are published", () => {
+    const options = roundOptions(leaguePhase, CL);
+    expect(options).toHaveLength(8);
+    expect(options[0]).toEqual({ key: "1", label: "Vòng 1", hasFixtures: false });
+    expect(options.find((option) => option.key === "5")).toEqual({ key: "5", label: "Vòng 5", hasFixtures: true });
+    expect(options[7]).toEqual({ key: "8", label: "Vòng 8", hasFixtures: false });
+
+    const withKnockout = roundOptions([...leaguePhase, cupFixture(300, { stage: "ROUND_OF_16", utcDate: "2027-02-17T20:00:00Z" })], CL);
+    expect(withKnockout).toHaveLength(9);
+    expect(withKnockout[8]).toEqual({ key: "ROUND_OF_16", label: "Vòng 1/8", hasFixtures: true });
+  });
+
+  it("still gives an unnamed knockout stage an entry, so no published match is invisible", () => {
+    const options = roundOptions([cupFixture(400, { stage: "SOMETHING_NEW", utcDate: "2027-03-01T20:00:00Z" })], CL);
+    expect(options).toHaveLength(9);
+    expect(options[8]).toEqual({ key: "SOMETHING_NEW", label: "Vòng knockout", hasFixtures: true });
+  });
+
+  it("cuts one round's fixtures out of a season", () => {
+    expect(fixturesOfRound(leaguePhase, "6")).toHaveLength(8);
+    expect(fixturesOfRound(leaguePhase, "QUARTER_FINALS")).toHaveLength(0);
+  });
+
+  it("defaults to the current league-phase matchday mid-phase", () => {
+    expect(currentRound(leaguePhase, DECEMBER, 6, CL)).toBe("6");
+  });
+
+  it("defaults to a knockout round once one is in play, ahead of any league-phase leftovers", () => {
+    const matches = [
+      ...leaguePhase.map((match) => ({ ...match, status: "FINISHED" as MatchStatus })),
+      cupFixture(310, { stage: "ROUND_OF_16", utcDate: "2027-02-16T20:00:00Z", status: "IN_PLAY" }),
+    ];
+    expect(currentRound(matches, Date.parse("2027-02-16T20:30:00Z"), 8, CL)).toBe("ROUND_OF_16");
+  });
+
+  it("defaults to the last league-phase matchday while no knockout match is published, never an error", () => {
+    const finished = leaguePhase.map((match) => ({ ...match, status: "FINISHED" as MatchStatus }));
+    expect(currentRound(finished, Date.parse("2027-01-28T12:00:00Z"), 8, CL)).toBe("6");
+  });
+
+  it("defaults to the earliest published knockout round once the league phase is over", () => {
+    const matches = [
+      ...leaguePhase.map((match) => ({ ...match, status: "FINISHED" as MatchStatus })),
+      cupFixture(320, { stage: "ROUND_OF_16", utcDate: "2027-02-17T20:00:00Z" }),
+      cupFixture(321, { stage: "QUARTER_FINALS", utcDate: "2027-04-07T19:00:00Z" }),
+    ];
+    expect(currentRound(matches, Date.parse("2027-02-01T12:00:00Z"), 8, CL)).toBe("ROUND_OF_16");
+  });
+
+  it("answers leagues exactly like currentMatchday, as a round key", () => {
+    const matches = [...round(13, PAST, "FINISHED"), ...round(14, PAST, "FINISHED"), ...round(14, TONIGHT), ...round(15, NEXT_WEEK)];
+    expect(currentRound(matches, SATURDAY, null, LEAGUES.PL)).toBe(String(currentMatchday(matches, SATURDAY)));
+  });
+
+  it("labels the two legs of a knockout tie and leaves one-off meetings alone", () => {
+    const legs = [
+      cupFixture(1, { stage: "QUARTER_FINALS", utcDate: "2027-04-07T19:00:00Z", homeId: 10, awayId: 20 }),
+      cupFixture(2, { stage: "QUARTER_FINALS", utcDate: "2027-04-14T19:00:00Z", homeId: 20, awayId: 10 }),
+      cupFixture(3, { stage: "QUARTER_FINALS", utcDate: "2027-04-08T19:00:00Z", homeId: 30, awayId: 40 }),
+    ];
+    const labels = legLabels(legs);
+    expect(labels.get(1)).toBe("Lượt 1");
+    expect(labels.get(2)).toBe("Lượt 2");
+    expect(labels.has(3)).toBe(false);
   });
 });

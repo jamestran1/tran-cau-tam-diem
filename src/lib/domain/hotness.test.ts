@@ -2,9 +2,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import * as derbiesModule from "../clubs/derbies";
+import { LEAGUES } from "./leagues";
 import type { FormResult, MatchStatus, Standing } from "./types";
 import {
   ATTACK_FULL_GOALS_PER_TEAM,
+  DOMESTIC_HOTNESS_PROFILE,
   HOTNESS_TIERS,
   HOTNESS_WEIGHTS,
   PROXIMITY_SPAN_PLACES,
@@ -226,6 +228,40 @@ describe("scoreMatch reasons", () => {
 
     expect(dull.reasons).toEqual([]);
     expect(scoreMatch(fixture(1, 1, 2), tableOf(20, () => ({ goalsFor: 30, form: wonFive }))).reasons).toHaveLength(3);
+  });
+});
+
+describe("scoreMatch with a cup's profile (Champions League)", () => {
+  const CL_PROFILE = LEAGUES.CL.hotnessProfile;
+  /** A 36-row league-phase table of steady sides; positions are what separate them. */
+  const cupTable = tableOf(36);
+
+  it("races the direct-qualification places, not a six-place title race", () => {
+    const clash = scoreMatch(fixture(1, 2, 5), cupTable, CL_PROFILE);
+
+    expect(clash.factors.title).toBeCloseTo(((8 + 1 - 2) / 8 + (8 + 1 - 5) / 8) / 2, 5);
+    // The same meeting under the domestic profile fades faster: five places of a six-place race.
+    expect(scoreMatch(fixture(1, 2, 5), cupTable, DOMESTIC_HOTNESS_PROFILE).factors.title).toBeLessThan(clash.factors.title);
+  });
+
+  it("cites the direct-qualification race in the verdict's reasons", () => {
+    expect(scoreMatch(fixture(1, 2, 5), cupTable, CL_PROFILE).reasons).toContain("Tranh vé trực tiếp (hạng 2 – hạng 5)");
+    expect(scoreMatch(fixture(1, 3, 12), cupTable, CL_PROFILE).reasons).toContain(
+      "Chạm trán đội tranh vé trực tiếp (hạng 3 – hạng 12)",
+    );
+  });
+
+  it("scales table proximity to the 36-team league phase", () => {
+    // Twelve places apart: out of reach in a league, still close in a 36-team phase.
+    expect(scoreMatch(fixture(1, 1, 13), cupTable, DOMESTIC_HOTNESS_PROFILE).factors.proximity).toBe(0);
+    expect(scoreMatch(fixture(1, 1, 13), cupTable, CL_PROFILE).factors.proximity).toBeCloseTo((18 - 12) / 17, 5);
+  });
+
+  it("keeps determinism and ordering under the cup profile", () => {
+    const fixtures = [fixture(1, 2, 5), fixture(2, 20, 21), fixture(3, 1, 8), fixture(4, 30, 31)];
+
+    expect(rankMatches(fixtures, cupTable, CL_PROFILE)).toEqual(rankMatches(fixtures, cupTable, CL_PROFILE));
+    expect(rankMatches(fixtures, cupTable, CL_PROFILE)[0].match.id).toBe(1);
   });
 });
 

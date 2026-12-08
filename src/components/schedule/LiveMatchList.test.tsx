@@ -16,6 +16,7 @@ function fixture(id: number, status: MatchStatus, home: number | null, away: num
     league: "PL",
     seasonStartYear: 2026,
     matchday: 14,
+    stage: "LEAGUE_STAGE",
     utcDate: "2026-12-06T14:00:00Z",
     status,
     lastUpdated: null,
@@ -42,7 +43,7 @@ async function advance(ms: number): Promise<void> {
 
 function renderLive() {
   return render(
-    <LiveMatchList league="PL" matchday={14} matches={[fixture(1, "IN_PLAY", 0, 0)]} emblemUrl={null} renderedAt={NOW} />,
+    <LiveMatchList league="PL" round="14" matches={[fixture(1, "IN_PLAY", 0, 0)]} emblemUrl={null} renderedAt={NOW} />,
   );
 }
 
@@ -129,7 +130,7 @@ describe("LiveMatchList", () => {
   it("labels a match past its kickoff as awaiting an update instead of not started", () => {
     vi.stubGlobal("fetch", vi.fn<typeof fetch>());
     // The fixture kicked off 30 seconds before the server clock: the provider has not confirmed the start yet.
-    render(<LiveMatchList league="PL" matchday={14} matches={[fixture(1, "TIMED", null, null)]} emblemUrl={null} renderedAt={NOW} />);
+    render(<LiveMatchList league="PL" round="14" matches={[fixture(1, "TIMED", null, null)]} emblemUrl={null} renderedAt={NOW} />);
 
     expect(screen.getAllByText("Chờ cập nhật")).toHaveLength(2);
     expect(screen.queryByText("Chưa đá")).toBeNull();

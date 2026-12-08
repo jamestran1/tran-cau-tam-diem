@@ -20,6 +20,7 @@ function fixture(id: number, status: MatchStatus, score: { home: number | null; 
     league: "PL",
     seasonStartYear: 2026,
     matchday: 14,
+    stage: "LEAGUE_STAGE",
     utcDate,
     status,
     lastUpdated: null,
@@ -71,7 +72,7 @@ describe("useLiveMatches", () => {
   it("does not fetch on mount and keeps the server-rendered fixtures", async () => {
     const fetchImpl = stubFetch();
     const initialMatches = [fixture(1, "IN_PLAY", { home: 0, away: 0 })];
-    const { result } = renderHook(() => useLiveMatches({ league: "PL", matchday: 14, initialMatches, fetchImpl }));
+    const { result } = renderHook(() => useLiveMatches({ league: "PL", round: "14", initialMatches, fetchImpl }));
 
     expect(fetchImpl).not.toHaveBeenCalled();
     expect(result.current.matches[0].score).toEqual({ home: 0, away: 0 });
@@ -85,7 +86,7 @@ describe("useLiveMatches", () => {
       liveResponse("IN_PLAY", 2, 1),
     );
     const { result } = renderHook(() =>
-      useLiveMatches({ league: "PL", matchday: 14, initialMatches: [fixture(1, "IN_PLAY", { home: 0, away: 0 })], fetchImpl }),
+      useLiveMatches({ league: "PL", round: "14", initialMatches: [fixture(1, "IN_PLAY", { home: 0, away: 0 })], fetchImpl }),
     );
 
     await advance(LIVE_POLL_INTERVAL_MS - 1);
@@ -107,7 +108,7 @@ describe("useLiveMatches", () => {
   it("stops polling once the final whistle blows", async () => {
     const fetchImpl = stubFetch(liveResponse("FINISHED", 2, 1));
     const { result } = renderHook(() =>
-      useLiveMatches({ league: "PL", matchday: 14, initialMatches: [fixture(1, "IN_PLAY", { home: 0, away: 0 })], fetchImpl }),
+      useLiveMatches({ league: "PL", round: "14", initialMatches: [fixture(1, "IN_PLAY", { home: 0, away: 0 })], fetchImpl }),
     );
 
     await advance(LIVE_POLL_INTERVAL_MS);
@@ -124,7 +125,7 @@ describe("useLiveMatches", () => {
     renderHook(() =>
       useLiveMatches({
         league: "SA",
-        matchday: 14,
+        round: "14",
         initialMatches: [fixture(1, "TIMED", undefined, "2026-12-06T20:00:00Z")],
         fetchImpl,
       }),
@@ -141,7 +142,7 @@ describe("useLiveMatches", () => {
     const { result } = renderHook(() =>
       useLiveMatches({
         league: "PL",
-        matchday: 14,
+        round: "14",
         initialMatches: [fixture(1, "TIMED", undefined, new Date(NOW + tenMinutes).toISOString())],
         fetchImpl,
       }),
@@ -165,7 +166,7 @@ describe("useLiveMatches", () => {
     const { result } = renderHook(() =>
       useLiveMatches({
         league: "PL",
-        matchday: 14,
+        round: "14",
         initialMatches: [fixture(1, "TIMED", undefined, "2026-12-06T13:57:00Z")],
         fetchImpl,
       }),
@@ -188,7 +189,7 @@ describe("useLiveMatches", () => {
     const { result } = renderHook(() =>
       useLiveMatches({
         league: "PL",
-        matchday: 14,
+        round: "14",
         initialMatches: [fixture(1, "TIMED", undefined, new Date(NOW + tenMinutes).toISOString())],
         fetchImpl,
       }),
@@ -208,7 +209,7 @@ describe("useLiveMatches", () => {
     const { result } = renderHook(() =>
       useLiveMatches({
         league: "PL",
-        matchday: 14,
+        round: "14",
         initialMatches: [fixture(1, "TIMED", undefined, "2026-12-06T10:00:00Z")],
         fetchImpl,
       }),
@@ -226,7 +227,7 @@ describe("useLiveMatches", () => {
     renderHook(() =>
       useLiveMatches({
         league: "PL",
-        matchday: 14,
+        round: "14",
         initialMatches: [fixture(1, "TIMED", undefined, new Date(NOW + later).toISOString())],
         fetchImpl,
       }),
@@ -242,7 +243,7 @@ describe("useLiveMatches", () => {
       .mockImplementationOnce(async () => liveResponse("IN_PLAY", 1, 0))
       .mockImplementationOnce(async () => new Response("down", { status: 503 }));
     const { result } = renderHook(() =>
-      useLiveMatches({ league: "PL", matchday: 14, initialMatches: [fixture(1, "IN_PLAY", { home: 0, away: 0 })], fetchImpl }),
+      useLiveMatches({ league: "PL", round: "14", initialMatches: [fixture(1, "IN_PLAY", { home: 0, away: 0 })], fetchImpl }),
     );
 
     await advance(LIVE_POLL_INTERVAL_MS);
@@ -259,7 +260,7 @@ describe("useLiveMatches", () => {
   it("reports when the endpoint answers from its cache because the provider is behind", async () => {
     const fetchImpl = stubFetch(liveResponse("IN_PLAY", 1, 0, true), liveResponse("IN_PLAY", 1, 0));
     const { result } = renderHook(() =>
-      useLiveMatches({ league: "PL", matchday: 14, initialMatches: [fixture(1, "IN_PLAY", { home: 0, away: 0 })], fetchImpl }),
+      useLiveMatches({ league: "PL", round: "14", initialMatches: [fixture(1, "IN_PLAY", { home: 0, away: 0 })], fetchImpl }),
     );
     expect(result.current.stale).toBe(false);
 
@@ -278,7 +279,7 @@ describe("useLiveMatches", () => {
     const visibility = vi.spyOn(document, "visibilityState", "get");
     visibility.mockReturnValue("hidden");
     const { result } = renderHook(() =>
-      useLiveMatches({ league: "PL", matchday: 14, initialMatches: [fixture(1, "IN_PLAY", { home: 0, away: 0 })], fetchImpl }),
+      useLiveMatches({ league: "PL", round: "14", initialMatches: [fixture(1, "IN_PLAY", { home: 0, away: 0 })], fetchImpl }),
     );
 
     await advance(2 * LIVE_POLL_INTERVAL_MS);
@@ -298,7 +299,7 @@ describe("useLiveMatches", () => {
       new Response(JSON.stringify({ matches: [{ id: 999, status: "FINISHED", score: { home: 5, away: 0 }, winner: "HOME" }], fetchedAt: "x", stale: false }), { status: 200 }),
     );
     const initialMatches = [fixture(1, "IN_PLAY", { home: 0, away: 0 })];
-    const { result } = renderHook(() => useLiveMatches({ league: "PL", matchday: 14, initialMatches, fetchImpl }));
+    const { result } = renderHook(() => useLiveMatches({ league: "PL", round: "14", initialMatches, fetchImpl }));
 
     await advance(LIVE_POLL_INTERVAL_MS);
 

@@ -4,17 +4,18 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { LeagueCode } from "@/lib/domain/types";
+import type { RoundOption } from "@/lib/domain/matchweek";
 import { sectionHref, type Section } from "@/lib/domain/routes";
 
 export interface MatchweekNavProps {
   league: LeagueCode;
   section: Section;
-  matchday: number;
-  total: number;
-  /** The league's current matchweek, marked in the picker. */
-  current: number | null;
-  /** Matchweeks that have published fixtures. */
-  available: readonly number[];
+  /** The round being shown: a matchday key (`"6"`) or a knockout stage. */
+  round: string;
+  /** Every round of the competition, in playing order. */
+  rounds: readonly RoundOption[];
+  /** The competition's current round, marked in the picker. */
+  current: string | null;
 }
 
 function ArrowLink({ href, label, children }: { href: string | null; label: string; children: ReactNode }) {
@@ -36,14 +37,17 @@ function ArrowLink({ href, label, children }: { href: string | null; label: stri
   );
 }
 
-/** Previous/next arrows and a picker for every matchweek of the season. */
-export function MatchweekNav({ league, section, matchday, total, current, available }: MatchweekNavProps) {
+/** Previous/next arrows and a picker for every round of the season, knockout rounds included. */
+export function MatchweekNav({ league, section, round, rounds, current }: MatchweekNavProps) {
   const router = useRouter();
-  const hasFixtures = new Set(available);
+  const index = rounds.findIndex((option) => option.key === round);
 
   return (
     <nav aria-label="Chọn vòng đấu" className="flex items-center justify-between gap-2">
-      <ArrowLink href={matchday > 1 ? sectionHref(section, league, matchday - 1) : null} label="Vòng trước">
+      <ArrowLink
+        href={index > 0 ? sectionHref(section, league, rounds[index - 1].key) : null}
+        label="Vòng trước"
+      >
         ‹
       </ArrowLink>
       <label htmlFor={`matchweek-${section}`} className="sr-only">
@@ -51,21 +55,24 @@ export function MatchweekNav({ league, section, matchday, total, current, availa
       </label>
       <select
         id={`matchweek-${section}`}
-        value={matchday}
+        value={round}
         onChange={(event) => {
-          router.push(sectionHref(section, league, Number(event.target.value)));
+          router.push(sectionHref(section, league, event.target.value));
         }}
         className="tnum h-10 min-w-0 flex-1 rounded-full border border-border bg-surface px-4 text-sm font-semibold"
       >
-        {Array.from({ length: total }, (_, index) => index + 1).map((value) => (
-          <option key={value} value={value}>
-            Vòng {value}
-            {value === current ? " (hiện tại)" : ""}
-            {!hasFixtures.has(value) ? " — chưa có lịch" : ""}
+        {rounds.map((option) => (
+          <option key={option.key} value={option.key}>
+            {option.label}
+            {option.key === current ? " (hiện tại)" : ""}
+            {!option.hasFixtures ? " — chưa có lịch" : ""}
           </option>
         ))}
       </select>
-      <ArrowLink href={matchday < total ? sectionHref(section, league, matchday + 1) : null} label="Vòng sau">
+      <ArrowLink
+        href={index >= 0 && index < rounds.length - 1 ? sectionHref(section, league, rounds[index + 1].key) : null}
+        label="Vòng sau"
+      >
         ›
       </ArrowLink>
     </nav>

@@ -6,7 +6,7 @@
  * so both Server and Client Components can use it.
  */
 
-export const LEAGUE_CODES = ["PL", "SA"] as const;
+export const LEAGUE_CODES = ["PL", "SA", "CL"] as const;
 
 /** Provider code of a league the app covers. */
 export type LeagueCode = (typeof LEAGUE_CODES)[number];
@@ -64,6 +64,8 @@ export interface Match {
   league: LeagueCode;
   seasonStartYear: number;
   matchday: number | null;
+  /** The provider's stage, e.g. `LEAGUE_STAGE` or `QUARTER_FINALS`; null when it sends none. */
+  stage: string | null;
   /** Kickoff as an ISO-8601 instant in UTC. */
   utcDate: string;
   status: MatchStatus;

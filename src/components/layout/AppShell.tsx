@@ -1,13 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { Suspense, type ComponentType, type ReactNode } from "react";
-import { LEAGUE_LIST, type LeagueDefinition } from "@/lib/domain/leagues";
 import { SITE_NAME } from "@/lib/domain/site";
-import { parseAppPath, sectionHref, type AppLocation, type Section } from "@/lib/domain/routes";
+import { sectionHref, type AppLocation, type Section } from "@/lib/domain/routes";
 import type { LeagueCode } from "@/lib/domain/types";
-import { LeagueLogo } from "@/components/brand/LeagueLogo";
+import { LeagueSwitch, LeagueSwitchView } from "./LeagueSwitchView";
+import { UNKNOWN_LOCATION, activeSectionOf, useLocation } from "./nav-state";
 
 type Icon = ComponentType<{ className?: string }>;
 
@@ -79,44 +78,6 @@ const NAV: ReadonlyArray<{ section: Section; label: string; shortLabel: string; 
 ];
 
 /** What the navigation shows before the URL is known: every link works, nothing is highlighted. */
-const UNKNOWN_LOCATION: AppLocation = { section: null, league: null, matchday: null, id: null, board: null };
-
-/** The section a detail page belongs to, so its entry in the navigation stays highlighted. */
-function activeSectionOf(location: AppLocation): Section | null {
-  if (location.section === "match") {
-    return "schedule";
-  }
-  if (location.section === "club") {
-    return "standings";
-  }
-  return location.section;
-}
-
-function LeagueSwitchView({ location }: { location: AppLocation }) {
-  const section = activeSectionOf(location);
-  return (
-    <div role="group" aria-label="Giải đấu" className="flex gap-2">
-      {LEAGUE_LIST.map((league: LeagueDefinition) => {
-        const active = location.league !== null && league.code === location.league;
-        return (
-          <Link
-            key={league.code}
-            href={sectionHref(section ?? "schedule", league.code, location.matchday)}
-            aria-current={active ? "page" : undefined}
-            className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-medium transition-colors ${
-              active
-                ? "border-accent bg-accent text-accent-foreground"
-                : "border-border bg-surface text-foreground hover:border-accent"
-            }`}
-          >
-            <LeagueLogo league={league.code} alt="" size={18} />
-            {league.nameVi}
-          </Link>
-        );
-      })}
-    </div>
-  );
-}
 
 function DesktopNavView({ location }: { location: AppLocation }) {
   const league: LeagueCode = location.league ?? "PL";
@@ -169,10 +130,6 @@ function MobileNavView({ location }: { location: AppLocation }) {
   );
 }
 
-function useLocation(): AppLocation {
-  return parseAppPath(usePathname() ?? "");
-}
-
 /**
  * The three navigation pieces read the URL, which is runtime data on routes
  * with unknown params. Each sits in its own `<Suspense>` boundary so the
@@ -187,12 +144,8 @@ function MobileNav() {
   return <MobileNavView location={useLocation()} />;
 }
 
-function LeagueSwitch() {
-  return <LeagueSwitchView location={useLocation()} />;
-}
-
 /** Header, league switch, main area and the mobile tab bar. Content is passed through untouched. */
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell({ children, leagueSwitch }: { children: ReactNode; leagueSwitch?: ReactNode }) {
   return (
     <>
       <a
@@ -216,7 +169,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
         <div className="mx-auto w-full max-w-5xl px-4 pb-2.5">
           <Suspense fallback={<LeagueSwitchView location={UNKNOWN_LOCATION} />}>
-            <LeagueSwitch />
+            {leagueSwitch ?? <LeagueSwitch />}
           </Suspense>
         </div>
       </header>

@@ -2,10 +2,11 @@ import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { ClubSummary } from "@/components/club/ClubSummary";
 import { LoadError } from "@/components/feedback/DataNotice";
+import { CompetitionNotAvailable } from "@/components/feedback/CompetitionNotAvailable";
 import { isFinished, isOffSchedule } from "@/lib/domain/match-status";
 import { computeTable, resultsFor } from "@/lib/domain/standings";
 import type { Club, LeagueCode, Match, Standing } from "@/lib/domain/types";
-import { getClubProfile, getSeason, getStandings } from "@/lib/server/football-data";
+import { getClubProfile, getSeason, getStandings, isCompetitionAvailable } from "@/lib/server/football-data";
 import { load } from "@/lib/server/load";
 import { nowMs } from "@/lib/server/clock";
 
@@ -31,6 +32,9 @@ const byKickoff = (a: Match, b: Match) => Date.parse(a.utcDate) - Date.parse(b.u
 export async function ClubView({ league, clubId }: ClubViewProps) {
   // Nothing below may run at build time: the provider must only be asked once a visitor is waiting.
   await connection();
+  if (!(await isCompetitionAvailable(league)).data) {
+    return <CompetitionNotAvailable league={league} />;
+  }
   const now = nowMs();
   const [table, season, profile] = await Promise.all([
     load(getStandings(league)),

@@ -2,10 +2,11 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { ListSkeleton, LoadError } from "@/components/feedback/DataNotice";
+import { CompetitionNotAvailable } from "@/components/feedback/CompetitionNotAvailable";
 import { MatchNewsSection } from "@/components/news/MatchNewsSection";
 import { LiveMatchDetail } from "@/components/schedule/LiveMatchDetail";
 import { leagueBySlug } from "@/lib/domain/leagues";
-import { getClubProfile, getMatchweekFixtures, getSeason } from "@/lib/server/football-data";
+import { getClubProfile, getMatchweekFixtures, getSeason, isCompetitionAvailable } from "@/lib/server/football-data";
 import { load } from "@/lib/server/load";
 import { nowMs } from "@/lib/server/clock";
 
@@ -29,6 +30,9 @@ async function MatchDetail({ params }: { params: MatchParams }) {
   const matchId = Number(id);
   if (!league || !/^\d+$/.test(id) || !Number.isInteger(matchId) || matchId <= 0) {
     notFound();
+  }
+  if (!(await isCompetitionAvailable(league.code)).data) {
+    return <CompetitionNotAvailable league={league.code} />;
   }
 
   const season = await load(getSeason(league.code));

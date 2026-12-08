@@ -8,7 +8,7 @@ export const metadata = { title: "Lịch trận" };
 export default function ScheduleDefaultPage() {
   return (
     <Suspense fallback={<ListSkeleton rows={5} />}>
-      <ScheduleView league="PL" matchday={null} />
+      <ScheduleView league="PL" round={null} />
     </Suspense>
   );
 }

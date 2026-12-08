@@ -1,11 +1,12 @@
 import { connection } from "next/server";
 import { LeagueLogo } from "@/components/brand/LeagueLogo";
 import { EmptyState, LoadError, StaleNotice } from "@/components/feedback/DataNotice";
+import { CompetitionNotAvailable } from "@/components/feedback/CompetitionNotAvailable";
 import { SectionHeader } from "@/components/feedback/LastRefreshed";
 import { BOARD_LABELS_VI, leaderboard } from "@/lib/domain/leaderboard";
 import { LEAGUES } from "@/lib/domain/leagues";
 import type { LeaderboardBoard, LeagueCode } from "@/lib/domain/types";
-import { getScorers } from "@/lib/server/football-data";
+import { getScorers, isCompetitionAvailable } from "@/lib/server/football-data";
 import { load } from "@/lib/server/load";
 import { BoardSwitch, LeaderboardTable } from "./LeaderboardTable";
 
@@ -20,6 +21,9 @@ const BOARD_NOTES: Readonly<Record<LeaderboardBoard, string>> = {
 export async function ScorersView({ league, board }: { league: LeagueCode; board: LeaderboardBoard }) {
   // Nothing below may run at build time: the provider must only be asked once a visitor is waiting.
   await connection();
+  if (!(await isCompetitionAvailable(league)).data) {
+    return <CompetitionNotAvailable league={league} />;
+  }
   const scorers = await load(getScorers(league));
   if (!scorers.ok) {
     return <LoadError reason={scorers.reason} />;
