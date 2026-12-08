@@ -65,6 +65,7 @@ export const CLUB_BADGE_COLORS: Readonly<Record<number, BadgeColors>> = {
 export const LEAGUE_BADGE_COLORS: Readonly<Record<LeagueCode, BadgeColors>> = {
   PL: { background: "#38003C", foreground: "#FFFFFF" },
   SA: { background: "#0B2F6B", foreground: "#FFFFFF" },
+  CL: { background: "#0B1B5E", foreground: "#FFFFFF" },
 };
 
 export function clubBadgeColors(clubId: number): BadgeColors {

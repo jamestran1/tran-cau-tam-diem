@@ -12,15 +12,21 @@ const VIETNAM_OFFSET_MS = 7 * 60 * 60 * 1000;
 /** Indexed by `Date#getUTCDay()` (0 = Sunday). */
 const WEEKDAYS_VI = ["Chủ nhật", "Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7"] as const;
 
-/** Where the league is played; used to show the original local date when it differs from Vietnam's. */
+/**
+ * Where the league is played; used to show the original local date when it
+ * differs from Vietnam's. The Champions League is played across a continent;
+ * Central European time covers every kickoff slot it uses.
+ */
 export const LEAGUE_TIME_ZONES: Record<LeagueCode, string> = {
   PL: "Europe/London",
   SA: "Europe/Rome",
+  CL: "Europe/Berlin",
 };
 
 export const LEAGUE_TIME_ZONE_LABELS_VI: Record<LeagueCode, string> = {
   PL: "giờ Anh",
   SA: "giờ Ý",
+  CL: "giờ châu Âu",
 };
 
 export interface CivilTime {

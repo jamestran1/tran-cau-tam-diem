@@ -35,6 +35,7 @@ function matchweek(): Match[] {
     league: "PL",
     seasonStartYear: 2026,
     matchday: 15,
+    stage: "LEAGUE_STAGE",
     utcDate: "2026-12-12T08:00:00Z",
     status,
     lastUpdated: null,

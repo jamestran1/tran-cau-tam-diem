@@ -12,6 +12,7 @@ function fixture(id: number, status: MatchStatus, overrides: Partial<Match> = {}
     league: "PL",
     seasonStartYear: 2026,
     matchday: 14,
+    stage: "LEAGUE_STAGE",
     utcDate: "2026-12-05T15:00:00Z",
     status,
     lastUpdated: "2026-11-01T10:00:00Z",

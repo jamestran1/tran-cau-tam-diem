@@ -3,7 +3,7 @@
  * link, used by Server Components, Client Components and tests alike.
  */
 import type { LeaderboardBoard, LeagueCode } from "./types";
-import { LEAGUES, leagueBySlug } from "./leagues";
+import { LEAGUES, knockoutRoundBySlug, knockoutRoundByStage, leagueBySlug, type LeagueDefinition } from "./leagues";
 
 /** First path segment of each section. */
 export const SECTION_SEGMENTS = {
@@ -29,20 +29,37 @@ function slugOf(league: LeagueCode): string {
   return LEAGUES[league].slug;
 }
 
-function withMatchday(base: string, matchday: number | undefined | null): string {
-  return typeof matchday === "number" && Number.isInteger(matchday) && matchday > 0 ? `${base}/${matchday}` : base;
+/**
+ * The URL segment for a round key: the matchday itself, or the knockout
+ * round's slug. A stage the registry does not name has no address, so the
+ * round is dropped from the URL.
+ */
+function roundSegment(league: LeagueCode, round: string | number | null | undefined): string | null {
+  if (round === null || round === undefined) {
+    return null;
+  }
+  const key = String(round);
+  if (/^\d+$/.test(key)) {
+    return Number(key) >= 1 ? key : null;
+  }
+  return knockoutRoundByStage(league, key)?.slug ?? null;
+}
+
+function withRound(base: string, league: LeagueCode, round: string | number | null | undefined): string {
+  const segment = roundSegment(league, round);
+  return segment === null ? base : `${base}/${segment}`;
 }
 
 export const paths = {
-  schedule(league: LeagueCode, matchday?: number | null): string {
-    return withMatchday(`/${SECTION_SEGMENTS.schedule}/${slugOf(league)}`, matchday);
+  schedule(league: LeagueCode, round?: string | number | null): string {
+    return withRound(`/${SECTION_SEGMENTS.schedule}/${slugOf(league)}`, league, round);
   },
   /** A match lives under its league's schedule. */
   match(league: LeagueCode, matchId: number): string {
     return `/${SECTION_SEGMENTS.schedule}/${slugOf(league)}/${SECTION_SEGMENTS.match}/${matchId}`;
   },
-  hotness(league: LeagueCode, matchday?: number | null): string {
-    return withMatchday(`/${SECTION_SEGMENTS.hotness}/${slugOf(league)}`, matchday);
+  hotness(league: LeagueCode, round?: string | number | null): string {
+    return withRound(`/${SECTION_SEGMENTS.hotness}/${slugOf(league)}`, league, round);
   },
   standings(league: LeagueCode): string {
     return `/${SECTION_SEGMENTS.standings}/${slugOf(league)}`;
@@ -62,11 +79,28 @@ export const paths = {
 export interface AppLocation {
   section: Section | null;
   league: LeagueCode | null;
-  matchday: number | null;
+  /** Round key: a matchday number as a string (`"6"`) or a knockout stage (`"QUARTER_FINALS"`). */
+  round: string | null;
   /** Match id (match section) or club id (club section). */
   id: number | null;
   /** Leaderboard board for the scorers section. */
   board: LeaderboardBoard | null;
+}
+
+/**
+ * Resolves a round URL segment for one competition: a matchday within its
+ * league phase (`"6"`) or one of its knockout rounds' slugs (`"tu-ket"`).
+ * Anything else names no round and gives null.
+ */
+export function roundKeyFor(league: LeagueDefinition | undefined, segment: string | undefined): string | null {
+  if (!league || !segment) {
+    return null;
+  }
+  if (/^\d+$/.test(segment)) {
+    const matchday = Number(segment);
+    return matchday >= 1 && matchday <= league.matchdayCount ? segment : null;
+  }
+  return knockoutRoundBySlug(league.code, segment)?.stage ?? null;
 }
 
 function positiveInt(value: string | undefined): number | null {
@@ -80,18 +114,19 @@ function positiveInt(value: string | undefined): number | null {
 /** Reads the app's own URL structure back into its parts. */
 export function parseAppPath(pathname: string): AppLocation {
   const [head, second, third, fourth] = pathname.split("/").filter(Boolean);
-  const league = leagueBySlug(second)?.code ?? null;
-  const base: AppLocation = { section: null, league, matchday: null, id: null, board: null };
+  const definition = leagueBySlug(second);
+  const league = definition?.code ?? null;
+  const base: AppLocation = { section: null, league, round: null, id: null, board: null };
   const segment = SECTION_SEGMENTS;
 
   if (head === segment.schedule) {
     if (third === segment.match) {
       return { ...base, section: "match", id: positiveInt(fourth) };
     }
-    return { ...base, section: "schedule", matchday: positiveInt(third) };
+    return { ...base, section: "schedule", round: roundKeyFor(definition, third) };
   }
   if (head === segment.hotness) {
-    return { ...base, section: "hotness", matchday: positiveInt(third) };
+    return { ...base, section: "hotness", round: roundKeyFor(definition, third) };
   }
   if (head === segment.standings) {
     return { ...base, section: "standings" };
@@ -108,13 +143,13 @@ export function parseAppPath(pathname: string): AppLocation {
   return base;
 }
 
-/** Link to the same section for another league, keeping the matchweek when the section has one. */
-export function sectionHref(section: Section, league: LeagueCode, matchday?: number | null): string {
+/** Link to the same section for another league, keeping the round when the section has one. */
+export function sectionHref(section: Section, league: LeagueCode, round?: string | number | null): string {
   switch (section) {
     case "schedule":
-      return paths.schedule(league, matchday);
+      return paths.schedule(league, round);
     case "hotness":
-      return paths.hotness(league, matchday);
+      return paths.hotness(league, round);
     case "standings":
       return paths.standings(league);
     case "scorers":

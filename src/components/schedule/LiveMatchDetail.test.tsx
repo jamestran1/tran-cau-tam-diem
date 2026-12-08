@@ -21,6 +21,7 @@ function match(status: MatchStatus, score: { home: number | null; away: number |
     league: "PL",
     seasonStartYear: 2026,
     matchday: 14,
+    stage: "LEAGUE_STAGE",
     utcDate: "2026-12-06T16:30:00Z",
     status,
     lastUpdated: null,

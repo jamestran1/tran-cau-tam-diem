@@ -22,8 +22,11 @@ import type { FdMatch, FdMatchesResponse, FdScorersResponse, FdStandingsResponse
 
 const matchdayPl = loadFixture<FdMatchesResponse>("competitions-PL-matches-matchday-14.json");
 const matchdaySa = loadFixture<FdMatchesResponse>("competitions-SA-matches-matchday-14.json");
+const matchdayCl = loadFixture<FdMatchesResponse>("competitions-CL-matches-matchday-6.json");
 const seasonSample = loadFixture<FdMatchesResponse>("competitions-PL-matches-matchdays-1-3.json");
 const standingsPl = loadFixture<FdStandingsResponse>("competitions-PL-standings.json");
+const standingsCl = loadFixture<FdStandingsResponse>("competitions-CL-standings.json");
+const scorersCl = loadFixture<FdScorersResponse>("competitions-CL-scorers.json");
 const scorersPl = loadFixture<FdScorersResponse>("competitions-PL-scorers.json");
 const teamArsenal = loadFixture<FdTeamResponse>("teams-57.json");
 
@@ -167,6 +170,39 @@ describe("mapMatch", () => {
   });
 });
 
+describe("mapMatch stage (cup competitions)", () => {
+  const rawLeagueStage = matchdayCl.matches?.[0];
+  if (!rawLeagueStage) {
+    throw new Error("the recorded CL fixture holds no match");
+  }
+
+  it("carries the league-phase stage and matchday of a recorded Champions League matchday", () => {
+    const match = mapMatch(rawLeagueStage, "CL");
+
+    expect(match.league).toBe("CL");
+    expect(match.stage).toBe("LEAGUE_STAGE");
+    expect(match.matchday).toBe(6);
+  });
+
+  it("passes a knockout stage through, next to or instead of a matchday", () => {
+    const knockout = mapMatch({ ...rawLeagueStage, matchday: null, stage: "QUARTER_FINALS" }, "CL");
+    const both = mapMatch({ ...rawLeagueStage, matchday: 9, stage: "SEMI_FINALS" }, "CL");
+
+    expect(knockout.stage).toBe("QUARTER_FINALS");
+    expect(knockout.matchday).toBeNull();
+    expect(both.stage).toBe("SEMI_FINALS");
+    expect(both.matchday).toBe(9);
+  });
+
+  it("tolerates a stage it does not know and a missing one", () => {
+    const unknown = mapMatch({ ...rawLeagueStage, stage: "SOMETHING_NEW_STAGE" }, "CL");
+    const missing = mapMatch({ ...rawLeagueStage, stage: null }, "CL");
+
+    expect(unknown.stage).toBe("SOMETHING_NEW_STAGE");
+    expect(missing.stage).toBeNull();
+  });
+});
+
 describe("mapStandingsRows", () => {
   const noExtras = () => ({ form: [], cleanSheets: 0 });
 
@@ -196,6 +232,29 @@ describe("mapStandingsRows", () => {
     expect(rows).toHaveLength(20);
     expect(rows.map((row) => row.position)).toEqual(Array.from({ length: 20 }, (_, index) => index + 1));
     expect(new Set(rows.map((row) => row.club.id)).size).toBe(20);
+  });
+
+  it("maps a 36-row Champions League league-phase table, columns and all", () => {
+    const rows = mapStandingsRows(standingsCl, noExtras);
+
+    expect(rows).toHaveLength(36);
+    expect(rows.map((row) => row.position)).toEqual(Array.from({ length: 36 }, (_, index) => index + 1));
+    // Every club has played the five finished matchdays of the league phase so far.
+    expect(rows.every((row) => row.played === 5)).toBe(true);
+    // The leader: Real Madrid, five wins, 15 points, top of the direct-qualification zone.
+    expect(rows[0]).toMatchObject({
+      club: { name: "Real Madrid CF", tla: "RMA" },
+      played: 5,
+      won: 5,
+      drawn: 0,
+      lost: 0,
+      goalsFor: 18,
+      goalsAgainst: 8,
+      goalDifference: 10,
+      points: 15,
+    });
+    // The cup sends no form string; the enrichment layer computes form from the season's results instead.
+    expect(standingsCl.standings[0].table?.[0].form).toBeNull();
   });
 
   it("takes form and clean sheets from the caller, since the provider sends none", () => {
@@ -267,6 +326,17 @@ describe("mapScorers", () => {
         (previous.goals === current.goals && previous.assists >= current.assists);
       expect(ordered).toBe(true);
     }
+  });
+
+  it("maps the Champions League's scorers: every recorded player, best first, a full board on top", () => {
+    const players = mapScorers(scorersCl);
+
+    expect(players).toHaveLength(198);
+    expect(players[0]).toMatchObject({ name: "Kylian Mbappé", goals: players[0].goals, assists: players[0].assists });
+    for (let index = 1; index < players.length; index += 1) {
+      expect(players[index - 1].goals).toBeGreaterThanOrEqual(players[index].goals);
+    }
+    expect(players.every((player) => player.club.crestUrl !== null)).toBe(true);
   });
 });
 

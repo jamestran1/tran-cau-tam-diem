@@ -4,7 +4,8 @@ import { LeagueLogo } from "@/components/brand/LeagueLogo";
 import { compactClubName } from "@/lib/clubs/names";
 import { estimateMinute } from "@/lib/domain/live";
 import { isFinished, isLive, statusLabelVi } from "@/lib/domain/match-status";
-import { groupByVietnamDay } from "@/lib/domain/matchweek";
+import { groupByVietnamDay, legLabels, roundKeyOf, roundLabel } from "@/lib/domain/matchweek";
+import { LEAGUES } from "@/lib/domain/leagues";
 import { paths } from "@/lib/domain/routes";
 import { formatKickoff } from "@/lib/domain/time";
 import type { LeagueCode, Match } from "@/lib/domain/types";
@@ -59,13 +60,14 @@ export interface MatchListProps {
   now?: number;
 }
 
-/** Every fixture of a matchweek, grouped by Vietnam date. */
+/** Every fixture of a round, grouped by Vietnam date; the legs of a tie are labelled. */
 export function MatchList({ matches, league, emblemUrl, now = 0 }: MatchListProps) {
   if (matches.length === 0) {
     return <MatchweekEmpty />;
   }
 
   const days = groupByVietnamDay(matches, league);
+  const legs = legLabels(matches);
   return (
     <div className="flex flex-col gap-6">
       {days.map((day) => (
@@ -73,7 +75,7 @@ export function MatchList({ matches, league, emblemUrl, now = 0 }: MatchListProp
           <h2 className="mb-2 px-1 text-sm font-semibold text-muted">{day.label}</h2>
           <ul className="flex flex-col gap-2">
             {day.matches.map((match) => (
-              <MatchRow key={match.id} match={match} league={league} emblemUrl={emblemUrl} now={now} />
+              <MatchRow key={match.id} match={match} league={league} emblemUrl={emblemUrl} now={now} leg={legs.get(match.id) ?? null} />
             ))}
           </ul>
         </section>
@@ -87,9 +89,11 @@ function MatchRow({
   league,
   emblemUrl,
   now = 0,
+  leg = null,
 }: {
   match: Match;
   league: LeagueCode;
+  leg?: string | null;
 } & Pick<MatchListProps, "emblemUrl" | "now">) {
   const kickoff = formatKickoff(match.utcDate, league);
   const live = isLive(match);
@@ -138,7 +142,13 @@ function MatchRow({
             )}
           </span>
           <LeagueLogo league={league} emblemUrl={emblemUrl} alt="" size={18} />
-          <span>{match.matchday !== null ? `Vòng ${match.matchday}` : league}</span>
+          <span>{roundTextOf(match, league)}</span>
+          {leg && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span>{leg}</span>
+            </>
+          )}
           <span aria-hidden="true">·</span>
           <span className={`inline-flex items-center gap-1.5 ${live ? "font-semibold text-live" : undefined}`}>
             {live && <LiveDot className="sm:hidden" />}
@@ -161,4 +171,10 @@ function MatchweekEmpty() {
       </p>
     </div>
   );
+}
+
+/** The round a match belongs to, in Vietnamese: `Vòng 6` in the league phase, the knockout round's name later. */
+function roundTextOf(match: Match, league: LeagueCode): string {
+  const key = roundKeyOf(match);
+  return key === null ? LEAGUES[league].nameVi : roundLabel(key, LEAGUES[league]);
 }

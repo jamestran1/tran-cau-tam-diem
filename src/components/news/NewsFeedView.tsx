@@ -2,12 +2,14 @@ import type { ReactNode } from "react";
 import { connection } from "next/server";
 import { LeagueLogo } from "@/components/brand/LeagueLogo";
 import { EmptyState, StaleNotice } from "@/components/feedback/DataNotice";
+import { CompetitionNotAvailable } from "@/components/feedback/CompetitionNotAvailable";
 import { SectionHeader } from "@/components/feedback/LastRefreshed";
 import { RetryButton } from "@/components/feedback/RetryButton";
 import { NEWS_CATEGORY_LABELS_VI, buildNewsFeed } from "@/lib/domain/news";
 import { LEAGUES } from "@/lib/domain/leagues";
 import type { LeagueCode } from "@/lib/domain/types";
 import { nowMs } from "@/lib/server/clock";
+import { isCompetitionAvailable } from "@/lib/server/football-data";
 import { getNews } from "@/lib/server/news";
 import { newsSourcesFor } from "@/lib/server/news/sources";
 import { NewsFeedList } from "./NewsFeedList";
@@ -31,6 +33,9 @@ function NewsLoadError() {
 export async function NewsFeedView({ league }: { league: LeagueCode }) {
   // Nothing below may run at build time: the feeds must only be read once a visitor is waiting.
   await connection();
+  if (!(await isCompetitionAvailable(league)).data) {
+    return <CompetitionNotAvailable league={league} />;
+  }
   const definition = LEAGUES[league];
   const outletNames = newsSourcesFor(league)
     .map((source) => source.name)

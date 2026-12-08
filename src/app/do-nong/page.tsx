@@ -8,7 +8,7 @@ export const metadata = { title: "Độ nóng" };
 export default function HotnessDefaultPage() {
   return (
     <Suspense fallback={<ListSkeleton rows={5} />}>
-      <HotnessView league="PL" matchday={null} />
+      <HotnessView league="PL" round={null} />
     </Suspense>
   );
 }

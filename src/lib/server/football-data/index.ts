@@ -8,16 +8,23 @@
 import "server-only";
 
 import type { ClubProfile, LeagueCode, Match, PlayerRecord, Standing } from "@/lib/domain/types";
+import { LEAGUES, LEAGUE_LIST } from "@/lib/domain/leagues";
 import { contradictsClock, isBehindSnapshot, reconcileMatches, reconcileWithPrevious } from "@/lib/domain/fixtures";
 import { cleanSheetCount, computeTable, recentForm } from "@/lib/domain/standings";
-import { getSharedCache, type Cached, type TtlResolver } from "../cache";
+import { getSharedCache, type Cached, type TtlCache, type TtlResolver } from "../cache";
 import { nowMs } from "../clock";
-import { footballData } from "./client";
+import { footballData, type FootballDataClient } from "./client";
+import { ProviderError } from "./errors";
 import { mapClubProfile, mapScorers, mapSeason, mapStandingsRows, type SeasonPayload } from "./mappers";
 import { fixturesTtlMs, SCORERS_LIMIT, TTL_MS } from "./policy";
 import type { FdMatchesResponse, FdScorersResponse, FdStandingsResponse, FdTeamResponse } from "./wire";
 
 export type { SeasonPayload };
+
+/** Every provider URL addresses a competition by its registry `providerCode`. */
+function competitionPath(league: LeagueCode, suffix: string): string {
+  return `/competitions/${LEAGUES[league].providerCode}${suffix}`;
+}
 
 /** The season listing follows the same lifetime as any fixture list: short while a match is in play, cut at the next kickoff. */
 const seasonTtl: TtlResolver<SeasonPayload> = (season, fetchedAtMs) => fixturesTtlMs(season.matches, fetchedAtMs);
@@ -41,7 +48,7 @@ export function getSeason(league: LeagueCode): Promise<Cached<SeasonPayload>> {
   return getSharedCache().get(
     `season:${league}`,
     seasonTtl,
-    async () => mapSeason(await footballData.get<FdMatchesResponse>(`/competitions/${league}/matches`), league),
+    async () => mapSeason(await footballData.get<FdMatchesResponse>(competitionPath(league, "/matches")), league),
     {
       reconcile: (previous, next) => ({ ...next, matches: reconcileMatches(next.matches, previous?.matches ?? []) }),
       retryIf: isStaleSeason,
@@ -66,7 +73,7 @@ export function getMatchdayMatches(league: LeagueCode, matchday: number): Promis
     `matchday:${league}:${matchday}`,
     fixturesTtlMs,
     async () =>
-      mapSeason(await footballData.get<FdMatchesResponse>(`/competitions/${league}/matches?matchday=${matchday}`), league)
+      mapSeason(await footballData.get<FdMatchesResponse>(competitionPath(league, `/matches?matchday=${matchday}`)), league)
         .matches,
     { reconcile: reconcileWithPrevious, retryIf: isStaleFixtures },
   );
@@ -88,13 +95,27 @@ export async function getMatchweekFixtures(league: LeagueCode, matchday: number)
 }
 
 /**
+ * The fixtures of one knockout stage, cut from the season listing: the provider
+ * has no per-stage listing of its own. The season listing's lifetime already
+ * shortens while any of its matches is in play, so these stay fresh too.
+ */
+export async function getKnockoutFixtures(league: LeagueCode, stage: string): Promise<Cached<Match[]>> {
+  const season = await getSeasonMatches(league);
+  return {
+    data: season.data.filter((match) => match.stage === stage),
+    fetchedAt: season.fetchedAt,
+    stale: season.stale,
+  };
+}
+
+/**
  * The provider's official table, enriched with recent form and clean sheets
  * computed from the season's results (fields the free tier does not send).
  */
 export async function getStandings(league: LeagueCode): Promise<Cached<Standing[]>> {
   const [official, season] = await Promise.all([
     getSharedCache().get(`standings:${league}`, TTL_MS.standings, () =>
-      footballData.get<FdStandingsResponse>(`/competitions/${league}/standings`),
+      footballData.get<FdStandingsResponse>(competitionPath(league, "/standings")),
     ),
     getSeasonMatches(league),
   ]);
@@ -154,8 +175,42 @@ export async function getTableAsOf(league: LeagueCode, matchday: number): Promis
 /** Every player the provider lists as having scored this season, best first. */
 export function getScorers(league: LeagueCode): Promise<Cached<PlayerRecord[]>> {
   return getSharedCache().get(`scorers:${league}`, TTL_MS.scorers, async () =>
-    mapScorers(await footballData.get<FdScorersResponse>(`/competitions/${league}/scorers?limit=${SCORERS_LIMIT}`)),
+    mapScorers(await footballData.get<FdScorersResponse>(competitionPath(league, `/scorers?limit=${SCORERS_LIMIT}`))),
   );
+}
+
+/**
+ * Whether the API plan includes this competition, asked once a day. A 403
+ * answer means the plan does not pay for it; any other failure (network,
+ * timeout, rate limit) must not hide a competition, so it counts as available.
+ */
+export function isCompetitionAvailable(
+  league: LeagueCode,
+  client: FootballDataClient = footballData,
+  cache: TtlCache = getSharedCache(),
+): Promise<Cached<boolean>> {
+  return cache.get(`available:${league}`, TTL_MS.availability, async () => {
+    try {
+      await client.get(competitionPath(league, ""));
+      return true;
+    } catch (error) {
+      return error instanceof ProviderError && error.status === 403 ? false : true;
+    }
+  });
+}
+
+/** The covered competitions the API plan can read, in display order. */
+export async function availableLeagueCodes(
+  client?: FootballDataClient,
+  cache: TtlCache = getSharedCache(),
+): Promise<readonly LeagueCode[]> {
+  const checks = await Promise.all(
+    LEAGUE_LIST.map(async (league) => ({
+      code: league.code,
+      available: (await isCompetitionAvailable(league.code, client, cache)).data,
+    })),
+  );
+  return checks.filter((check) => check.available).map((check) => check.code);
 }
 
 /** Club details: home venue, colours, squad. */

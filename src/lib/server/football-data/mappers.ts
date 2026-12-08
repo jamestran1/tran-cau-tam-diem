@@ -18,7 +18,7 @@ import type {
   Standing,
   SquadPlayer,
 } from "@/lib/domain/types";
-import { LEAGUES } from "@/lib/domain/leagues";
+import { LEAGUE_LIST } from "@/lib/domain/leagues";
 import { ProviderError } from "./errors";
 import type {
   FdCompetition,
@@ -110,6 +110,7 @@ export function mapMatch(raw: FdMatch, league: LeagueCode): Match {
     league,
     seasonStartYear: seasonStartYear(raw.season, raw.utcDate),
     matchday: typeof raw.matchday === "number" ? raw.matchday : null,
+    stage: raw.stage ?? null,
     utcDate: raw.utcDate,
     status: mapMatchStatus(raw.status),
     lastUpdated: raw.lastUpdated ?? null,
@@ -188,7 +189,8 @@ export function mapScorers(response: FdScorersResponse): PlayerRecord[] {
 }
 
 export function mapLeague(competition: FdCompetition | undefined, season: FdSeason): League | null {
-  const definition = competition ? LEAGUES[competition.code as LeagueCode] : undefined;
+  // Matched by provider code, so a future competition whose app code differs from the provider's still maps.
+  const definition = competition ? LEAGUE_LIST.find((league) => league.providerCode === competition.code) : undefined;
   if (!competition || !definition) {
     return null;
   }

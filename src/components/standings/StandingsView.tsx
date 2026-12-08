@@ -1,10 +1,11 @@
 import { connection } from "next/server";
 import { LeagueLogo } from "@/components/brand/LeagueLogo";
 import { LoadError, StaleNotice } from "@/components/feedback/DataNotice";
+import { CompetitionNotAvailable } from "@/components/feedback/CompetitionNotAvailable";
 import { SectionHeader } from "@/components/feedback/LastRefreshed";
 import { LEAGUES } from "@/lib/domain/leagues";
 import type { LeagueCode } from "@/lib/domain/types";
-import { getStandings } from "@/lib/server/football-data";
+import { getStandings, isCompetitionAvailable } from "@/lib/server/football-data";
 import { load } from "@/lib/server/load";
 import { StandingsTable } from "./StandingsTable";
 
@@ -12,6 +13,9 @@ import { StandingsTable } from "./StandingsTable";
 export async function StandingsView({ league }: { league: LeagueCode }) {
   // Nothing below may run at build time: the provider must only be asked once a visitor is waiting.
   await connection();
+  if (!(await isCompetitionAvailable(league)).data) {
+    return <CompetitionNotAvailable league={league} />;
+  }
   const table = await load(getStandings(league));
   if (!table.ok) {
     return <LoadError reason={table.reason} />;

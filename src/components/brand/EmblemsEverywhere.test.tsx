@@ -29,6 +29,7 @@ function match(id: number, home: Club, away: Club, kickoff = "2026-12-12T20:00:0
     league: "PL",
     seasonStartYear: 2026,
     matchday: 16,
+    stage: "LEAGUE_STAGE",
     utcDate: kickoff,
     status: "TIMED",
     lastUpdated: null,

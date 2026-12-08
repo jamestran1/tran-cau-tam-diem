@@ -12,6 +12,8 @@ export const TTL_MS = {
   liveFixtures: 45_000,
   scorers: 60 * 60_000,
   clubProfile: 24 * 60 * 60_000,
+  /** Whether the API plan includes a competition only changes with billing. */
+  availability: 24 * 60 * 60_000,
 } as const;
 
 /** The free tier returns the top 10 scorers unless a larger limit is asked for. */

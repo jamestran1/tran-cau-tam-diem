@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { boardBySlug, parseAppPath, paths, sectionHref } from "./routes";
+import { boardBySlug, parseAppPath, paths, roundKeyFor, sectionHref } from "./routes";
+import { leagueBySlug } from "./leagues";
 
 describe("paths and parseAppPath", () => {
   it("gives both leaderboards a Vietnamese, ASCII-only segment and reads it back", () => {
@@ -17,11 +18,30 @@ describe("paths and parseAppPath", () => {
 
   it("reads every section back out of its own URL", () => {
     expect(parseAppPath("/lich-tran/premier-league/tran-dau/560672")).toMatchObject({ section: "match", league: "PL", id: 560672 });
-    expect(parseAppPath("/do-nong/serie-a/14")).toMatchObject({ section: "hotness", league: "SA", matchday: 14 });
+    expect(parseAppPath("/do-nong/serie-a/14")).toMatchObject({ section: "hotness", league: "SA", round: "14" });
     expect(parseAppPath("/bang-xep-hang/premier-league")).toMatchObject({ section: "standings", league: "PL" });
     expect(parseAppPath("/doi-bong/serie-a/110")).toMatchObject({ section: "club", league: "SA", id: 110 });
     expect(parseAppPath("/tin-tuc/premier-league")).toMatchObject({ section: "news", league: "PL" });
     expect(parseAppPath("/khong-ro/premier-league")).toMatchObject({ section: null, league: "PL" });
+  });
+
+  it("addresses a cup's rounds: matchdays by number, knockout rounds by Vietnamese slug", () => {
+    expect(paths.schedule("CL", "6")).toBe("/lich-tran/champions-league/6");
+    expect(paths.schedule("CL", "QUARTER_FINALS")).toBe("/lich-tran/champions-league/tu-ket");
+    expect(paths.hotness("CL", "FINAL")).toBe("/do-nong/champions-league/chung-ket");
+    expect(sectionHref("schedule", "CL", "ROUND_OF_16")).toBe("/lich-tran/champions-league/vong-1-8");
+
+    expect(parseAppPath("/lich-tran/champions-league/6")).toMatchObject({ section: "schedule", league: "CL", round: "6" });
+    expect(parseAppPath("/lich-tran/champions-league/tu-ket")).toMatchObject({ section: "schedule", league: "CL", round: "QUARTER_FINALS" });
+    expect(parseAppPath("/do-nong/champions-league/chung-ket")).toMatchObject({ section: "hotness", league: "CL", round: "FINAL" });
+  });
+
+  it("names no round for a matchday beyond the league phase, a slug the cup does not have, or garbage", () => {
+    expect(roundKeyFor(leagueBySlug("champions-league"), "9")).toBeNull();
+    expect(roundKeyFor(leagueBySlug("champions-league"), "vong-39")).toBeNull();
+    expect(roundKeyFor(leagueBySlug("premier-league"), "tu-ket")).toBeNull();
+    expect(parseAppPath("/lich-tran/champions-league/9")).toMatchObject({ section: "schedule", league: "CL", round: null });
+    expect(parseAppPath("/lich-tran/premier-league/tu-ket")).toMatchObject({ section: "schedule", league: "PL", round: null });
   });
 
   it("keeps the league when switching leagues inside a section", () => {

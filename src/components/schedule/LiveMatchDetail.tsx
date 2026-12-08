@@ -3,6 +3,7 @@
 import { useLiveMatches, useTickingClock } from "@/lib/client/use-live-matches";
 import { LiveUpdateNote } from "./LiveUpdateNote";
 import { MatchDetailView, type MatchDetailViewProps } from "./MatchDetailView";
+import { roundKeyOf } from "@/lib/domain/matchweek";
 
 export interface LiveMatchDetailProps extends Omit<MatchDetailViewProps, "now"> {
   /** Server clock when the page was rendered; keeps the first paint identical on server and client. */
@@ -11,26 +12,27 @@ export interface LiveMatchDetailProps extends Omit<MatchDetailViewProps, "now"> 
 
 /**
  * The match detail view with a live score. It polls `/api/matches/live` for
- * the match's matchweek, but only while this match is in play or has just
- * kicked off, so a finished or distant fixture costs no requests.
+ * the match's round, but only while this match is in play or has just kicked
+ * off, so a finished or distant fixture costs no requests.
  */
 export function LiveMatchDetail(props: LiveMatchDetailProps) {
   const { match, renderedAt } = props;
-  if (match.matchday === null) {
-    // Nothing to poll for: a fixture the provider has not placed in a matchweek yet.
+  const round = roundKeyOf(match);
+  if (round === null) {
+    // Nothing to poll for: a fixture the provider has not placed in a round yet.
     return <MatchDetailView {...props} now={renderedAt} />;
   }
-  return <PolledMatchDetail {...props} matchday={match.matchday} />;
+  return <PolledMatchDetail {...props} round={round} />;
 }
 
 interface PolledMatchDetailProps extends LiveMatchDetailProps {
-  matchday: number;
+  round: string;
 }
 
-function PolledMatchDetail({ match, renderedAt, matchday, ...rest }: PolledMatchDetailProps) {
+function PolledMatchDetail({ match, renderedAt, round, ...rest }: PolledMatchDetailProps) {
   const { matches, lastUpdated, failed, stale, polling } = useLiveMatches({
     league: rest.league,
-    matchday,
+    round,
     initialMatches: [match],
   });
   const now = useTickingClock(renderedAt, polling);

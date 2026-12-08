@@ -45,6 +45,7 @@ function match(id: number, home: Club, away: Club, utcDate: string, status: Matc
     league: "PL",
     seasonStartYear: 2026,
     matchday: 14,
+    stage: "LEAGUE_STAGE",
     utcDate,
     status,
     lastUpdated: null,

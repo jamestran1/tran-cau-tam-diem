@@ -65,6 +65,8 @@ const LEAGUE_TOPIC: Readonly<Record<LeagueCode, { anyCase: RegExp; upperCase?: R
   // `NHA` and `EPL` only in capitals: `nha` is the ordinary word for house.
   PL: { anyCase: /premier\s+league|ngoai\s+hang\s+anh/i, upperCase: /EPL|NHA/ },
   SA: { anyCase: /serie\s+a|seria\s+a|scudetto|vdqg\s+y/i },
+  // `C1` only in capitals: lowercase `c1` matches model numbers and other noise.
+  CL: { anyCase: /champions\s+league|uefa\s+champions/i, upperCase: /C1/ },
 };
 
 /** True when an article is about the league: it names the league, or one of the league's clubs. */

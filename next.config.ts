@@ -13,9 +13,6 @@ const nextConfig: NextConfig = {
       },
     ],
   },
-  async redirects() {
-    return [{ source: "/", destination: "/lich-tran", permanent: false }];
-  },
   turbopack: {
     rules: {
       "*.css": {

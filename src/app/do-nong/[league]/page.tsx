@@ -27,5 +27,5 @@ async function CurrentMatchweek({ params }: { params: LeagueParams }) {
   if (!league) {
     notFound();
   }
-  return <HotnessView league={league.code} matchday={null} />;
+  return <HotnessView league={league.code} round={null} />;
 }
