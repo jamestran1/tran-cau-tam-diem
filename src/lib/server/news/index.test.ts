@@ -1,7 +1,9 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TtlCache } from "../cache";
-import { type FeedLoader, NEWS_TTL_MS, createNewsService } from "./index";
+import { createTranslationService } from "../translation";
+import type { TranslationClient } from "../translation/client";
+import { type FeedLoader, type FeedTranslator, NEWS_TTL_MS, NEWS_TRANSLATION_POOL_LIMIT, createNewsService } from "./index";
 import type { RawFeedItem } from "./feed-parser";
 import { newsSourcesFor } from "./sources";
 
@@ -43,7 +45,7 @@ function article(sourceId: string, slug: string, minutesAgo: number, nowMs: numb
 /** Two fresh Arsenal articles from a source. */
 const twoArticles = (sourceId: string, nowMs: number): RawFeedItem[] => [article(sourceId, "1", 1, nowMs), article(sourceId, "2", 2, nowMs)];
 
-function setup(behaviour: Record<string, Behaviour> = {}) {
+function setup(behaviour: Record<string, Behaviour> = {}, options: Partial<Parameters<typeof createNewsService>[0]> = {}) {
   const time = clock();
   const cache = new TtlCache({ now: time.now });
   const loadFeed = vi.fn<FeedLoader>(async (source) => {
@@ -53,7 +55,7 @@ function setup(behaviour: Record<string, Behaviour> = {}) {
     }
     return typeof next === "function" ? next(source.id, time.now()) : next;
   });
-  const service = createNewsService({ cache, loadFeed });
+  const service = createNewsService({ cache, loadFeed, now: time.now, ...options });
   return { service, loadFeed, time };
 }
 
@@ -220,5 +222,124 @@ describe("createNewsService", () => {
 
     expect(news.data.sources[0].itemCount).toBe(1);
     expect(news.data.items.filter((item) => item.source.id === first).map((item) => item.title)).toEqual(["Arsenal news"]);
+  });
+});
+
+
+describe("createNewsService translation", () => {
+  /** Serie A articles the topic-filtered outlets keep: they name a Serie A club. */
+  const juventus = (sourceId: string, nowMs: number): RawFeedItem[] => [
+    article(sourceId, "j1", 1, nowMs, "Juventus win comfortably"),
+    article(sourceId, "j2", 2, nowMs, "Juventus injury news"),
+  ];
+  /** The Vietnamese Znews copy that must reach the reader untouched, and still be about Serie A. */
+  const vietnamese = (sourceId: string, nowMs: number): RawFeedItem[] => [
+    article(sourceId, "vi-1", 1, nowMs, "Napoli thang thuyet phuc tren san nha"),
+  ];
+
+  function italianLeagueSetup(translator: Parameters<typeof createNewsService>[0]["translate"]) {
+    return setup(
+      {
+        "football-italia": juventus,
+        tmw: juventus,
+        znews: vietnamese,
+      },
+      { translate: translator },
+    );
+  }
+
+  it("translates the foreign items and leaves the Vietnamese ones untouched", async () => {
+    const asked: string[] = [];
+    const translator: FeedTranslator = vi.fn(async (items) => {
+      const translated = new Map<string, { titleVi: string; summaryVi: string }>();
+      for (const item of items) {
+        asked.push(item.id);
+        translated.set(item.id, { titleVi: "VI: " + item.title, summaryVi: "" });
+      }
+      return translated;
+    });
+    const { service } = italianLeagueSetup(translator);
+
+    const news = await service.getNews("SA");
+
+    // Football Italia and TuttoMercatoWeb items travel to the translator; the Vietnamese ones never do.
+    expect(asked.some((id) => id.startsWith("znews:"))).toBe(false);
+    expect(asked.length).toBeGreaterThan(0);
+
+    const translated = news.data.items.filter((item) => item.translated);
+    const untouched = news.data.items.filter((item) => item.source.id === "znews");
+    expect(translated.every((item) => item.title.startsWith("VI: ") && item.originalTitle !== item.title)).toBe(true);
+    expect(translated.map((item) => item.source.id).sort()).toEqual(["football-italia", "football-italia", "tmw", "tmw"]);
+    expect(untouched).toHaveLength(1);
+    expect(untouched.every((item) => !item.translated)).toBe(true);
+  });
+
+  it("only asks the translator for the items a page would actually show", async () => {
+    const busy = (sourceId: string, nowMs: number): RawFeedItem[] =>
+      Array.from({ length: 20 }, (_, index) => article(sourceId, "p" + index, index + 1, nowMs));
+    const asked: string[] = [];
+    const translator: FeedTranslator = vi.fn(async (items) => {
+      for (const item of items) {
+        asked.push(item.id);
+      }
+      return new Map();
+    });
+    const { service } = setup({ "bbc-pl": busy }, { translate: translator });
+
+    await service.getNews("PL");
+
+    // A page shows a dozen fresh articles per source; the translator is not asked for the rest of the pool.
+    const fromBusySource = asked.filter((id) => id.startsWith("bbc-pl:"));
+    expect(fromBusySource).toHaveLength(12);
+    expect(asked.length).toBeLessThanOrEqual(NEWS_TRANSLATION_POOL_LIMIT);
+  });
+
+  it("serves a cached translation without asking the model again", async () => {
+    const calls: string[] = [];
+    const chatJson = vi.fn(async (messages: unknown) => {
+      const user = JSON.parse((messages as Array<{ content: string }>)[1].content) as { items: Array<{ key: string; title: string }> };
+      calls.push(...user.items.map((item) => item.key));
+      return { translations: user.items.map((item) => ({ key: item.key, title: "VI: " + item.title, summary: "" })) };
+    });
+    const client: TranslationClient = { chatJson };
+    const translator = createTranslationService({ client, cache: new TtlCache() }).translateMeta;
+    const { service } = setup({ "bbc-pl": twoArticles }, { translate: translator });
+
+    const first = await service.getNews("PL");
+    const second = await service.getNews("PL");
+
+    // The two Vietnamese desks in the PL league are not translated, everything else is.
+    const foreign = (news: typeof first) => news.data.items.filter((item) => item.language !== "vi");
+    expect(first.data.items).toHaveLength(PL_SOURCES.length * 2);
+    expect(foreign(first).every((item) => item.translated)).toBe(true);
+    expect(foreign(second).every((item) => item.translated)).toBe(true);
+    // Two page reads, one model call: the second read is served from the translation cache.
+    expect(calls).toHaveLength(foreign(first).length);
+  });
+
+  it("keeps the feed intact, in original text, when the translator fails", async () => {
+    const warn = quietConsole();
+    const translator = vi.fn(async () => {
+      throw new Error("translation provider unreachable");
+    });
+    const { service } = setup({ "bbc-pl": twoArticles }, { translate: translator });
+
+    const news = await service.getNews("PL");
+
+    expect(news.data.items).toHaveLength(PL_SOURCES.length * 2);
+    expect(news.data.items.every((item) => !item.translated && item.title.startsWith("Arsenal article"))).toBe(true);
+    expect(news.stale).toBe(false);
+    expect(warn.mock.calls.some((call) => call.join(" ").includes("[news] translation unavailable"))).toBe(true);
+  });
+
+  it("skips the translator quietly when no key is configured", async () => {
+    const { service } = setup();
+    const warn = quietConsole();
+
+    const news = await service.getNews("PL");
+
+    expect(news.data.items).toHaveLength(PL_SOURCES.length * 2);
+    expect(news.data.items.every((item) => !item.translated)).toBe(true);
+    expect(warn).not.toHaveBeenCalled();
   });
 });

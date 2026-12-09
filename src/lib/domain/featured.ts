@@ -6,7 +6,7 @@
  * competition's table. Deterministic — the same inputs always give the same
  * strip, in the same order.
  */
-import { scoreMatch, type HotnessBreakdown } from "./hotness";
+import { scoreMatch, type HotnessBreakdown, type HotnessContext } from "./hotness";
 import { LEAGUES } from "./leagues";
 import { hasStarted, isLive, isOffSchedule, isPastKickoff } from "./match-status";
 import type { LeagueCode, Match, Standing } from "./types";
@@ -60,17 +60,21 @@ function byHotness(a: ScoredEntry, b: ScoredEntry): number {
 /**
  * The featured strip. Live matches lead in kickoff order; the remaining slots
  * (up to {@link FEATURED_MAX} entries in total) go to the hottest fixtures
- * kicking off within the window. When nothing is live or upcoming that soon,
- * the nearest kickoffs fill the strip and the page says they are beyond the
- * window — an empty strip would defeat its purpose.
+ * kicking off within the window, each scored against its own competition's
+ * table and the enriched cross-competition factors (league stature, pedigree,
+ * rivalry, domestic standings through `options.context`). When nothing is live
+ * or upcoming that soon, the nearest kickoffs fill the strip and the page says
+ * they are beyond the window — an empty strip would defeat its purpose.
  */
 export function selectFeatured(
   candidates: readonly FeaturedCandidate[],
   nowMs: number,
-  options: { windowMs?: number; max?: number } = {},
+  options: { windowMs?: number; max?: number; context?: HotnessContext } = {},
 ): FeaturedSelection {
   const windowMs = options.windowMs ?? FEATURED_WINDOW_MS;
   const max = options.max ?? FEATURED_MAX;
+  // Domestic standings for cup matches whose clubs play in other leagues; a match without one renormalizes.
+  const context: HotnessContext = options.context ?? new Map();
 
   const live: ScoredEntry[] = [];
   const upcoming: ScoredEntry[] = [];
@@ -83,7 +87,7 @@ export function selectFeatured(
         continue;
       }
       if (isLive(match) || isPastKickoff(match, nowMs)) {
-        live.push({ league: candidate.league, match, hotness: scoreMatch(match, candidate.table, profile), kickoff: kickoffOf(match) });
+        live.push({ league: candidate.league, match, hotness: scoreMatch(match, candidate.table, profile, context), kickoff: kickoffOf(match) });
         continue;
       }
       if (hasStarted(match)) {
@@ -92,7 +96,7 @@ export function selectFeatured(
       }
       const kickoff = kickoffOf(match);
       if (Number.isFinite(kickoff) && kickoff > nowMs && kickoff <= nowMs + windowMs) {
-        upcoming.push({ league: candidate.league, match, hotness: scoreMatch(match, candidate.table, profile), kickoff });
+        upcoming.push({ league: candidate.league, match, hotness: scoreMatch(match, candidate.table, profile, context), kickoff });
       }
     }
   }
@@ -115,7 +119,7 @@ export function selectFeatured(
       }
       const kickoff = kickoffOf(match);
       if (Number.isFinite(kickoff) && kickoff > nowMs) {
-        nearest.push({ league: candidate.league, match, hotness: scoreMatch(match, candidate.table, profile), kickoff });
+        nearest.push({ league: candidate.league, match, hotness: scoreMatch(match, candidate.table, profile, context), kickoff });
       }
     }
   }

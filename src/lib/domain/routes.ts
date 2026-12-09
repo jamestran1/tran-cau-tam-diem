@@ -12,6 +12,8 @@ export const SECTION_SEGMENTS = {
   standings: "bang-xep-hang",
   scorers: "vua-pha-luong",
   news: "tin-tuc",
+  /** The in-app article reader, nested under a league's news section. */
+  article: "bai-viet",
   club: "doi-bong",
   match: "tran-dau",
 } as const;
@@ -74,6 +76,10 @@ export const paths = {
   news(league: LeagueCode): string {
     return `/${SECTION_SEGMENTS.news}/${slugOf(league)}`;
   },
+  /** One article inside the in-app Vietnamese reader. */
+  article(league: LeagueCode, articleKey: string): string {
+    return `/${SECTION_SEGMENTS.news}/${slugOf(league)}/${SECTION_SEGMENTS.article}/${articleKey}`;
+  },
 } as const;
 
 export interface AppLocation {
@@ -85,6 +91,8 @@ export interface AppLocation {
   id: number | null;
   /** Leaderboard board for the scorers section. */
   board: LeaderboardBoard | null;
+  /** The article key of the reader route, when the path names one. */
+  articleKey: string | null;
 }
 
 /**
@@ -116,7 +124,7 @@ export function parseAppPath(pathname: string): AppLocation {
   const [head, second, third, fourth] = pathname.split("/").filter(Boolean);
   const definition = leagueBySlug(second);
   const league = definition?.code ?? null;
-  const base: AppLocation = { section: null, league, round: null, id: null, board: null };
+  const base: AppLocation = { section: null, league, round: null, id: null, board: null, articleKey: null };
   const segment = SECTION_SEGMENTS;
 
   if (head === segment.schedule) {
@@ -135,6 +143,9 @@ export function parseAppPath(pathname: string): AppLocation {
     return { ...base, section: "scorers", board: boardBySlug(third) ?? null };
   }
   if (head === segment.news) {
+    if (third === segment.article) {
+      return { ...base, section: "article", articleKey: fourth ?? null };
+    }
     return { ...base, section: "news" };
   }
   if (head === segment.club) {
@@ -155,6 +166,9 @@ export function sectionHref(section: Section, league: LeagueCode, round?: string
     case "scorers":
       return paths.scorers(league);
     case "news":
+      return paths.news(league);
+    case "article":
+      // The reader belongs to the league's news section, however it is reached.
       return paths.news(league);
     default:
       return paths.schedule(league);

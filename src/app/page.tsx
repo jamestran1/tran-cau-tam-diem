@@ -9,7 +9,7 @@ import { LEAGUES, LEAGUE_LIST } from "@/lib/domain/leagues";
 import { currentRound, matchdayOfRound, roundLabel } from "@/lib/domain/matchweek";
 import { paths } from "@/lib/domain/routes";
 import type { LeagueCode } from "@/lib/domain/types";
-import { availableLeagueCodes, getSeason, getTableAsOf } from "@/lib/server/football-data";
+import { availableLeagueCodes, getDomesticStandingIndex, getSeason, getTableAsOf } from "@/lib/server/football-data";
 import { load } from "@/lib/server/load";
 import { nowMs } from "@/lib/server/clock";
 
@@ -72,7 +72,18 @@ async function FeaturedHome() {
 
   const candidates = loads.flatMap((result) => (result.failed || result.candidate === undefined ? [] : [result.candidate]));
   const failedLeagues = loads.filter((result) => result.failed).map((result) => result.league);
-  const selection = selectFeatured(candidates, now);
+  // Champions League matches are enriched with the clubs' domestic tables; the
+  // two the homepage already holds are reused, the rest load best-effort and a
+  // failing league just renormalizes — it never blocks the strip.
+  const cupMatches = candidates.filter((candidate) => candidate.league === "CL").flatMap((candidate) => candidate.matches);
+  const context =
+    cupMatches.length > 0
+      ? await getDomesticStandingIndex(cupMatches, {
+          PL: loads.find((result) => result.league === "PL")?.candidate?.table,
+          SA: loads.find((result) => result.league === "SA")?.candidate?.table,
+        })
+      : new Map();
+  const selection = selectFeatured(candidates, now, { context });
   const leagueNames = Object.fromEntries(LEAGUE_LIST.map((league) => [league.code, league.nameVi])) as Record<LeagueCode, string>;
 
   return (
@@ -121,7 +132,10 @@ async function FeaturedHome() {
         </ul>
       </section>
 
-      <p className="text-xs text-muted">Mọi giờ đều theo giờ Việt Nam (UTC+7). Điểm độ nóng của mỗi trận tính theo bảng xếp hạng của giải nó thuộc về.</p>
+      <p className="text-xs text-muted">
+        Mọi giờ đều theo giờ Việt Nam (UTC+7). Điểm độ nóng của mỗi trận tính từ bảng xếp hạng, phong độ, thù hận lịch
+        sử, bề dày danh hiệu và vị thế giải đấu — kể cả khi các trận của nhiều giải được xếp cạnh nhau.
+      </p>
     </div>
   );
 }

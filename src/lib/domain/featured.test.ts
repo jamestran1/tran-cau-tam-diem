@@ -160,4 +160,43 @@ describe("selectFeatured", () => {
     expect(cup.entries[0].hotness.reasons).toContain("Tranh vé trực tiếp (hạng 1 – hạng 2)");
     expect(LEAGUES.CL.hotnessProfile.proximitySpanPlaces).toBeGreaterThan(LEAGUES.PL.hotnessProfile.proximitySpanPlaces);
   });
+
+  it("ranks a top-league fixture above an identical fixture from a lower-stature league", () => {
+    // Two fixtures that read exactly alike on their own tables, from clubs no registry lists.
+    const premierLeagueFixture = {
+      league: "PL" as const,
+      matches: [match(1, "PL", new Date(NOW + 2 * HOURS).toISOString(), "TIMED", 400, 401)],
+      table: table([400, 401, 410, 411, 420, 421], "PL"),
+    };
+    const serieAFixture = {
+      league: "SA" as const,
+      matches: [match(2, "SA", new Date(NOW + 2 * HOURS).toISOString(), "TIMED", 500, 501)],
+      table: table([500, 501, 510, 511, 520, 521], "SA"),
+    };
+
+    const selection = selectFeatured([serieAFixture, premierLeagueFixture], NOW);
+
+    expect(selection.entries[0].match.id).toBe(1);
+    expect(selection.entries[0].league).toBe("PL");
+    expect(selection.entries[0].hotness.score).toBeGreaterThan(selection.entries[1].hotness.score);
+  });
+
+  it("still scores Champions League matches when no auxiliary domestic table is available", () => {
+    const selection = selectFeatured([championsLeague], NOW, { context: new Map() });
+
+    expect(selection.entries).toHaveLength(1);
+    expect(selection.entries[0].hotness.score).toBeGreaterThanOrEqual(0);
+    expect(selection.entries[0].hotness.score).toBeLessThanOrEqual(100);
+  });
+
+  it("lets the auxiliary domestic tables lift a cup match", () => {
+    const bare = selectFeatured([championsLeague], NOW, { context: new Map() }).entries[0].hotness.score;
+    const leaders: NonNullable<Parameters<typeof selectFeatured>[2]>["context"] = new Map([
+      [300, { position: 1, tableSize: 20, leagueCode: "PD" }],
+      [301, { position: 2, tableSize: 20, leagueCode: "PD" }],
+    ]);
+    const enriched = selectFeatured([championsLeague], NOW, { context: leaders }).entries[0].hotness.score;
+
+    expect(enriched).toBeGreaterThan(bare);
+  });
 });

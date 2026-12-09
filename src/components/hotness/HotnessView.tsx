@@ -9,7 +9,14 @@ import { LEAGUES } from "@/lib/domain/leagues";
 import { currentRound, fixturesOfRound, matchdayOfRound, roundOptions } from "@/lib/domain/matchweek";
 import { paths } from "@/lib/domain/routes";
 import type { LeagueCode, Standing } from "@/lib/domain/types";
-import { getKnockoutFixtures, getMatchweekFixtures, getSeason, getTableAsOf, isCompetitionAvailable } from "@/lib/server/football-data";
+import {
+  getDomesticStandingIndex,
+  getKnockoutFixtures,
+  getMatchweekFixtures,
+  getSeason,
+  getTableAsOf,
+  isCompetitionAvailable,
+} from "@/lib/server/football-data";
 import { load } from "@/lib/server/load";
 import { nowMs } from "@/lib/server/clock";
 
@@ -63,6 +70,11 @@ export async function HotnessView({ league, round }: HotnessViewProps) {
   }
 
   const matches = listing.ok ? listing.data : fixturesOfRound(season.data.matches, selected);
+  // In a cup the clubs' domestic tables come from the auxiliary standings; a
+  // league that fails to load simply renormalizes, so this never blocks the page.
+  const context = definition.hotnessProfile.distinctDomesticTable
+    ? await getDomesticStandingIndex(matches)
+    : new Map();
   const fetched = [season.fetchedAt, listing.ok ? listing.fetchedAt : null, table.fetchedAt]
     .filter((time): time is string => time !== null)
     .sort();
@@ -93,10 +105,12 @@ export async function HotnessView({ league, round }: HotnessViewProps) {
         />
       </header>
       {stale && <StaleNotice fetchedAt={data.fetchedAt} />}
-      <HotnessRanking league={league} ranked={rankMatches(matches, data.standings, definition.hotnessProfile)} now={now} />
+      <HotnessRanking league={league} ranked={rankMatches(matches, data.standings, definition.hotnessProfile, context)} now={now} />
       <p className="text-xs text-muted">
         Điểm độ nóng (0–100) tính từ vị trí trên bảng xếp hạng, phong độ 5 trận gần nhất (T: thắng, H: hòa, B: thua),
-        số bàn thắng và derby. {data.tableNote}
+        số bàn thắng, thù hận lịch sử, bề dày danh hiệu và vị thế giải đấu của hai đội. {data.tableNote}
+        {definition.hotnessProfile.distinctDomesticTable &&
+          " Với trận cúp, vị trí nội địa của mỗi CLB lấy từ bảng giải VĐQG của họ; giải nào chưa có bảng thì điểm tự cân bằng lại, không phạt đội nào."}
         {table.data.basis === "computed" && " Thứ tự có thể khác bảng chính thức khi các đội bằng điểm."}{" "}
         Trận đã hoãn hoặc đã hủy không được xếp hạng.{" "}
         <Link href={paths.standings(league)} className="text-accent hover:underline">

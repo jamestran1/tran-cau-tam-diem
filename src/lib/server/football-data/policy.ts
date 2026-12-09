@@ -14,6 +14,12 @@ export const TTL_MS = {
   clubProfile: 24 * 60 * 60_000,
   /** Whether the API plan includes a competition only changes with billing. */
   availability: 24 * 60 * 60_000,
+  /**
+   * Auxiliary domestic tables for Champions League hotness. Positions move
+   * slowly, and the free tier's 10 req/min budget is spent on the matches and
+   * tables users are looking at, so an hour is the right lifetime here.
+   */
+  auxiliaryStandings: 60 * 60_000,
 } as const;
 
 /** The free tier returns the top 10 scorers unless a larger limit is asked for. */

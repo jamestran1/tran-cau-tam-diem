@@ -30,7 +30,12 @@ function match(id: number, league: "PL" | "CL", utcDate: string, status: MatchSt
   };
 }
 
-const hotness = { score: 82, tier: "must-watch" as const, factors: { title: 1, form: 1, proximity: 1, attack: 1, derby: 0 }, reasons: ["Tranh vé trực tiếp (hạng 1 – hạng 2)"] };
+const hotness = {
+  score: 82,
+  tier: "must-watch" as const,
+  factors: { title: 1, domestic: 1, form: 1, proximity: 1, attack: 1, rivalry: 0, honours: 0, leagueStature: 0 },
+  reasons: ["Tranh vé trực tiếp (hạng 1 – hạng 2)"],
+};
 
 const entries: FeaturedMatch[] = [
   { league: "CL", match: match(1, "CL", "2026-12-08T20:00:00Z", "IN_PLAY"), hotness },

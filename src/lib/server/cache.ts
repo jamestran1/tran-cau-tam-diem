@@ -148,6 +148,19 @@ export class TtlCache {
     return this.entries.size;
   }
 
+  /**
+   * The cached value for `key`, or null when there is none worth serving —
+   * read-only: never loads, never starts a refresh, never records a failure.
+   */
+  peek<T>(key: string): Cached<T> | null {
+    const entry = this.entries.get(key) as Entry<T> | undefined;
+    if (!entry?.hasData) {
+      return null;
+    }
+    const nowMs = this.now();
+    return nowMs < entry.expiresAtMs ? result(entry, nowMs) : null;
+  }
+
   private async attempt<T>(
     key: string,
     entry: Entry<T>,
@@ -215,4 +228,23 @@ export function getSharedCache(): TtlCache {
   const slot = globalThis as CacheSlot;
   slot[CACHE_SLOT] ??= new TtlCache();
   return slot[CACHE_SLOT];
+}
+
+// A separate slot from the provider cache, so translated news can never evict
+// a football-data entry (and the other way around).
+const TRANSLATION_CACHE_SLOT = Symbol.for("tran-cau-tam-diem.translation-cache");
+type TranslationCacheSlot = { [TRANSLATION_CACHE_SLOT]?: TtlCache };
+
+/** Translations live longer and pile up per article, so they get more room of their own. */
+const TRANSLATION_MAX_ENTRIES = 1024;
+
+/**
+ * Process-wide cache for LLM translation outputs: feed headlines, summaries,
+ * and full articles. Separate from {@link getSharedCache} so neither cache's
+ * traffic can evict the other's entries.
+ */
+export function getTranslationCache(): TtlCache {
+  const slot = globalThis as TranslationCacheSlot;
+  slot[TRANSLATION_CACHE_SLOT] ??= new TtlCache({ maxEntries: TRANSLATION_MAX_ENTRIES });
+  return slot[TRANSLATION_CACHE_SLOT];
 }

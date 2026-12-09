@@ -61,7 +61,7 @@ export async function NewsFeedView({ league }: { league: LeagueCode }) {
             Các nguồn tin chưa đăng bài nào về giải trong thời gian gần đây.
           </EmptyState>
         ) : (
-          <NewsFeedList items={items} now={now} />
+          <NewsFeedList items={items} league={league} now={now} />
         )}
       </>
     );
@@ -72,7 +72,8 @@ export async function NewsFeedView({ league }: { league: LeagueCode }) {
       <SectionHeader title={`Tin tức ${definition.nameVi}`} emblem={<LeagueLogo league={league} alt="" size={40} />} fetchedAt={fetchedAt} />
       {body}
       <p className="text-xs text-muted">
-        Mỗi liên kết mở bài gốc trên trang của báo đăng tải, trong một tab mới. {LABEL_NOTE} Nguồn: {outletNames}.
+        Bấm vào tiêu đề để đọc bài trong ứng dụng — bài nước ngoài được dịch tự động sang tiếng Việt. Liên kết “Bài gốc”
+        mở trang của báo trong tab mới, không kèm thông tin bạn đến từ đâu. {LABEL_NOTE} Nguồn: {outletNames}.
       </p>
     </div>
   );

@@ -23,12 +23,16 @@ function article(id: string, title: string, minutesAgo = 30, category: NewsItem[
   return {
     id,
     title,
+    articleKey: id.padEnd(16, "0").slice(0, 16),
+    originalTitle: title,
     link: `https://publisher.example/${id}`,
     publishedAt: new Date(NOW - minutesAgo * 60_000).toISOString(),
     source: { id: "publisher", name: "BBC Sport" },
     summary: null,
     category,
     clubIds: [57],
+    language: "en",
+    translated: false,
   };
 }
 

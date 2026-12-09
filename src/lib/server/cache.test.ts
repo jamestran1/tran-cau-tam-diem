@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { TtlCache } from "./cache";
+import { getSharedCache, getTranslationCache, TtlCache } from "./cache";
 import { ProviderError } from "./football-data/client";
 
 const TTL_MS = 1_000;
@@ -289,5 +289,44 @@ describe("TtlCache", () => {
     await cache.get("d", TTL_MS, async () => 4);
 
     expect(cache.size).toBe(1);
+  });
+});
+
+describe("getTranslationCache", () => {
+  it("is isolated from the shared cache: neither cache holds the other's keys", async () => {
+    const translation = getTranslationCache();
+    const shared = getSharedCache();
+    const translationSize = translation.size;
+    const sharedSize = shared.size;
+
+    await translation.get("tr:meta:item-1", 60_000, async () => "bản dịch");
+    await shared.get("season:cache-test", 60_000, async () => ({ season: 1 }));
+
+    expect((await translation.get("tr:meta:item-1", 60_000, async () => "other")).data).toBe("bản dịch");
+    expect((await shared.get("season:cache-test", 60_000, async () => "other")).data).not.toBe("bản dịch");
+    // Each cache grew by exactly its own entry.
+    expect(translation.size).toBe(translationSize + 1);
+    expect(shared.size).toBe(sharedSize + 1);
+  });
+
+  it("gives every caller the same instance, distinct from the provider cache", () => {
+    expect(getTranslationCache()).toBe(getTranslationCache());
+    expect(getTranslationCache()).not.toBe(getSharedCache());
+  });
+
+  it("sweeps expired entries once full, like the provider cache does", async () => {
+    const time = clock();
+    const cache = new TtlCache({ now: time.now, maxEntries: 4 });
+
+    for (const [index, key] of ["a", "b", "c", "d"].entries()) {
+      await cache.get(key, TTL_MS, async () => index);
+    }
+    expect(cache.size).toBe(4);
+
+    // Past their TTL, one more read sweeps the idle entries to make room.
+    time.advance(TTL_MS + 1);
+    await cache.get("e", TTL_MS, async () => 5);
+
+    expect(cache.size).toBeLessThan(5);
   });
 });

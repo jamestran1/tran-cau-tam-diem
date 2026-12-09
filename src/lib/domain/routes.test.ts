@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { activeSectionOf } from "@/components/layout/nav-state";
 import { boardBySlug, parseAppPath, paths, roundKeyFor, sectionHref } from "./routes";
 import { leagueBySlug } from "./leagues";
 
@@ -22,7 +23,25 @@ describe("paths and parseAppPath", () => {
     expect(parseAppPath("/bang-xep-hang/premier-league")).toMatchObject({ section: "standings", league: "PL" });
     expect(parseAppPath("/doi-bong/serie-a/110")).toMatchObject({ section: "club", league: "SA", id: 110 });
     expect(parseAppPath("/tin-tuc/premier-league")).toMatchObject({ section: "news", league: "PL" });
+    expect(parseAppPath("/tin-tuc/premier-league/bai-viet/abc123DEF-_")).toMatchObject({
+      section: "article",
+      league: "PL",
+      articleKey: "abc123DEF-_",
+    });
     expect(parseAppPath("/khong-ro/premier-league")).toMatchObject({ section: null, league: "PL" });
+  });
+
+  it("addresses an article inside the league's news section, and keeps its navigation on the news tab", () => {
+    expect(paths.article("PL", "kNg3-uX9pQ0w_zAb")).toBe("/tin-tuc/premier-league/bai-viet/kNg3-uX9pQ0w_zAb");
+    expect(parseAppPath(paths.article("SA", "kNg3-uX9pQ0w_zAb"))).toMatchObject({
+      section: "article",
+      league: "SA",
+      articleKey: "kNg3-uX9pQ0w_zAb",
+    });
+    // The reader highlights the news tab, not some separate section.
+    expect(activeSectionOf(parseAppPath(paths.article("PL", "kNg3-uX9pQ0w_zAb")))).toBe("news");
+    // Switching league from the reader lands on the league's news feed.
+    expect(sectionHref("article", "SA")).toBe("/tin-tuc/serie-a");
   });
 
   it("addresses a cup's rounds: matchdays by number, knockout rounds by Vietnamese slug", () => {
