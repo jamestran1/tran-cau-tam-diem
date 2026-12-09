@@ -136,6 +136,9 @@ export interface PlayerRecord {
 
 export type NewsCategory = "news" | "prediction" | "preview" | "analysis";
 
+/** The languages the app's feeds publish in, and the one it reads in. */
+export type NewsLanguage = "en" | "it" | "vi";
+
 /** Club details beyond the summary that travels with matches and tables. */
 export interface ClubProfile extends Club {
   /** Home ground's name. The provider does not attach a venue to matches, so this stands in for it. */
@@ -151,7 +154,12 @@ export interface ClubProfile extends Club {
 /** One article from an RSS feed. */
 export interface NewsItem {
   id: string;
+  /** URL-safe address of the article inside the app's reader, derived from `id`. */
+  articleKey: string;
+  /** The headline as it will be shown: Vietnamese when the item was translated. */
   title: string;
+  /** The headline as the publisher wrote it, kept for the reader view. */
+  originalTitle: string;
   /** URL of the original publisher's page. */
   link: string;
   /** Publication time as an ISO-8601 instant, when the feed provides one. */
@@ -161,4 +169,8 @@ export interface NewsItem {
   category: NewsCategory;
   /** Ids of the clubs whose aliases appear in the headline or summary. */
   clubIds: number[];
+  /** The language the publisher writes in. */
+  language: NewsLanguage;
+  /** True when `title` and `summary` are Vietnamese translations of a foreign-language source. */
+  translated: boolean;
 }

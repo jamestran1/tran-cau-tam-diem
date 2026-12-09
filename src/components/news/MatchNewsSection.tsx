@@ -33,11 +33,11 @@ export async function MatchNewsSection({ league, clubs, now }: { league: LeagueC
           Tin tức hiện chưa tải được.
         </p>
       ) : (
-        <MatchNews items={items} clubs={clubs} now={now} />
+        <MatchNews items={items} clubs={clubs} league={league} now={now} />
       )}
       <p className="text-xs text-muted">
-        Bài đăng trong 7 ngày có nhắc tới {names}, dẫn về trang của báo đăng tải. Đây là tin về hai đội, không phải bài
-        dự riêng cho trận này.
+        Bài trong 7 ngày có nhắc tới {names}: bấm tiêu đề để đọc trong ứng dụng (tự dịch sang tiếng Việt), hoặc mở “Bài
+        gốc” trên trang của báo. Đây là tin về hai đội, không phải bài dự riêng cho trận này.
       </p>
     </section>
   );

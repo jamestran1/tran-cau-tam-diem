@@ -20,12 +20,16 @@ function article(id: string, title: string, clubIds: number[], minutesAgo: numbe
   return {
     id,
     title,
+    articleKey: id.padEnd(16, "0").slice(0, 16),
+    originalTitle: title,
     link: `https://publisher.example/${id}`,
     publishedAt: new Date(NOW - minutesAgo * 60_000).toISOString(),
     source: { id: "publisher", name: "BBC Sport" },
     summary: null,
     category: "news",
     clubIds,
+    language: "en",
+    translated: false,
   };
 }
 
@@ -105,9 +109,9 @@ describe("MatchNewsSection", () => {
 
     await renderSection();
 
-    const note = within(screen.getByRole("region", { name: "Tin về hai đội" })).getByText(/Bài đăng trong 7 ngày/);
+    const note = within(screen.getByRole("region", { name: "Tin về hai đội" })).getByText(/Bài trong 7 ngày/);
     expect(note.textContent).toBe(
-      "Bài đăng trong 7 ngày có nhắc tới Arsenal FC hoặc Chelsea FC, dẫn về trang của báo đăng tải. Đây là tin về hai đội, không phải bài dự riêng cho trận này.",
+      "Bài trong 7 ngày có nhắc tới Arsenal FC hoặc Chelsea FC: bấm tiêu đề để đọc trong ứng dụng (tự dịch sang tiếng Việt), hoặc mở “Bài gốc” trên trang của báo. Đây là tin về hai đội, không phải bài dự riêng cho trận này.",
     );
   });
 });

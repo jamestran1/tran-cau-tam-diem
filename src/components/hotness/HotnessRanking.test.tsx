@@ -64,8 +64,8 @@ describe("HotnessRanking", () => {
       "/lich-tran/premier-league/tran-dau/5",
     ]);
     // First against second is the hottest; both mid-table pairings score alike and the earlier id goes first.
-    expect(within(links[0]).getByText("73")).toBeTruthy();
-    expect(within(links[2]).getByText("41")).toBeTruthy();
+    expect(within(links[0]).getByText("63")).toBeTruthy();
+    expect(within(links[2]).getByText("40")).toBeTruthy();
     // Both clubs are named twice in the markup: once per layout, and the stylesheet picks one.
     expect(within(links[0]).getAllByText("Club 1")).toHaveLength(2);
     expect(within(links[0]).getAllByText("Club 2")).toHaveLength(2);
@@ -76,13 +76,14 @@ describe("HotnessRanking", () => {
     render(<HotnessRanking league="PL" ranked={rankMatches([matchweek()[1]], table(onFire))} now={NOW} />);
 
     const link = screen.getByRole("link");
-    expect(within(link).getByText("87")).toBeTruthy();
+    expect(within(link).getByText("72")).toBeTruthy();
     expect(within(link).getByText("Nhất định phải xem")).toBeTruthy();
     const reasons = within(link).getAllByRole("listitem").map((item) => item.textContent);
     expect(reasons).toEqual([
       "Tranh vô địch (hạng 1 – hạng 2)",
       "Phong độ: TTTTT – TTTTT",
       "Sát nhau trên bảng (cách 1 bậc)",
+      "Hàng công bật lửa (2,5 – 2,5 bàn/trận)",
     ]);
   });
 
@@ -91,7 +92,7 @@ describe("HotnessRanking", () => {
     render(<HotnessRanking league="PL" ranked={rankMatches([matchweek()[4]], table(dull))} now={NOW} />);
 
     const link = screen.getByRole("link");
-    expect(within(link).getByText("2")).toBeTruthy();
+    expect(within(link).getByText("13")).toBeTruthy();
     expect(within(link).getByText("Xem cho vui")).toBeTruthy();
     expect(within(link).queryByRole("listitem")).toBeNull();
     expect(within(link).getByText("Không có yếu tố nổi bật")).toBeTruthy();

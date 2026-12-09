@@ -3,12 +3,18 @@
  *
  * Server-only: feeds are fetched here, never by the browser, and go through
  * the shared TTL cache (single-flight, stale on error), so a burst of page
- * loads costs one request per feed per cache lifetime.
+ * loads costs one request per feed per cache lifetime. Foreign-language
+ * headlines and summaries are translated into Vietnamese after the league
+ * filter, through the isolated translation cache.
  */
 import "server-only";
 
+import { buildNewsFeed, capPerSource, isFreshNews, newestFirst, NEWS_PER_SOURCE_FRESH } from "@/lib/domain/news";
 import type { LeagueCode, NewsItem } from "@/lib/domain/types";
 import { getSharedCache, type Cached, type TtlCache } from "../cache";
+import { nowMs } from "../clock";
+import { isTranslationConfigured } from "../env";
+import { translationService, type TranslatableItem, type TranslatedMeta } from "../translation";
 import { fetchFeedText } from "./feed-client";
 import { parseFeed, type RawFeedItem } from "./feed-parser";
 import { belongsToLeague, toNewsItem } from "./mapper";
@@ -16,6 +22,13 @@ import { newsSourcesFor, type NewsSource } from "./sources";
 
 /** How long a feed is trusted before it is read again (design decision D4). */
 export const NEWS_TTL_MS = 15 * 60_000;
+
+/**
+ * The most items one read will translate: what the feed page shows, plus
+ * match-relevant fresh articles — anything further would spend tokens on
+ * articles no page is going to display.
+ */
+export const NEWS_TRANSLATION_POOL_LIMIT = 50;
 
 export type NewsSourceState = "ok" | "stale" | "failed";
 
@@ -47,6 +60,9 @@ export type FeedLoader = (source: NewsSource) => Promise<RawFeedItem[]>;
 /** Reads and parses one feed. */
 export const loadFeed: FeedLoader = async (source) => parseFeed(await fetchFeedText(source.feedUrl));
 
+/** Translates a set of feed items' headlines and summaries, returning what it managed. */
+export type FeedTranslator = (items: readonly TranslatableItem[]) => Promise<Map<string, TranslatedMeta>>;
+
 interface Answer {
   source: NewsSource;
   feed: Cached<RawFeedItem[]> | null;
@@ -58,10 +74,58 @@ function describeError(error: unknown): string {
 }
 
 /**
- * The news service. `cache` and `loadFeed` are injected so the behaviour
- * around failures is tested against feeds that fail on demand.
+ * What one read should spend translation on: what the feed page will show,
+ * plus the fresh club-mentioning articles a match page could list. Vietnamese
+ * sources never enter the pool at all.
  */
-export function createNewsService(options: { cache: TtlCache; loadFeed: FeedLoader }): NewsService {
+function eligibleForTranslation(pool: readonly NewsItem[], now: number): TranslatableItem[] {
+  const feed = buildNewsFeed(pool, now);
+  const matchRelevant = capPerSource(
+    pool.filter((item) => isFreshNews(item, now) && item.clubIds.length > 0).sort((a, b) => newestFirst(a, b)),
+    NEWS_PER_SOURCE_FRESH,
+  );
+  const seen = new Set<string>();
+  const eligible: NewsItem[] = [];
+  for (const item of [...feed, ...matchRelevant]) {
+    if (seen.has(item.id) || item.language === "vi") {
+      continue;
+    }
+    seen.add(item.id);
+    eligible.push(item);
+    if (eligible.length >= NEWS_TRANSLATION_POOL_LIMIT) {
+      break;
+    }
+  }
+  return eligible.map((item) => ({ id: item.id, title: item.title, summary: item.summary ?? "" }));
+}
+
+/** Applies what was translated, leaving any missed item exactly as the feed wrote it. */
+function withTranslations(pool: readonly NewsItem[], translations: ReadonlyMap<string, TranslatedMeta>): NewsItem[] {
+  return pool.map((item) => {
+    const meta = translations.get(item.id);
+    if (!meta) {
+      return item;
+    }
+    return {
+      ...item,
+      title: meta.titleVi,
+      summary: meta.summaryVi.trim() === "" ? item.summary : meta.summaryVi,
+      translated: true,
+    };
+  });
+}
+
+/**
+ * The news service. `cache`, `loadFeed`, `translate` and `now` are injected so
+ * the behaviour around failures is tested against feeds and translators that
+ * fail on demand.
+ */
+export function createNewsService(options: { cache: TtlCache; loadFeed: FeedLoader; translate?: FeedTranslator; now?: () => number }): NewsService {
+  const translate = options.translate ?? translationService.translateMeta;
+  const now = options.now ?? nowMs;
+  // Without a key there is nothing to ask and nothing to warn about: original
+  // text is the steady state, not an outage.
+  const translationEnabled = options.translate !== undefined || isTranslationConfigured();
   return {
     async getNews(league) {
       const answers: Answer[] = await Promise.all(
@@ -107,9 +171,20 @@ export function createNewsService(options: { cache: TtlCache; loadFeed: FeedLoad
         };
       });
 
+      let bundle: NewsItem[] = items;
+      if (translationEnabled && items.length > 0) {
+        try {
+          const translations = await translate(eligibleForTranslation(items, now()));
+          bundle = withTranslations(items, translations);
+        } catch (error) {
+          // A translator outage must not hide the feed: original text stands in.
+          console.warn(`[news] translation unavailable, serving original text:`, describeError(error));
+        }
+      }
+
       const serving = answers.flatMap((answer) => (answer.feed ? [answer.feed] : []));
       return {
-        data: { items, sources },
+        data: { items: bundle, sources },
         // The oldest of the serving sources: a feed is only as fresh as its most tired outlet.
         fetchedAt: serving.map((feed) => feed.fetchedAt).sort()[0],
         stale: answers.some((answer) => answer.feed === null || answer.feed.stale),

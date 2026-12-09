@@ -27,7 +27,7 @@ describe("LeagueSwitchView", () => {
   it("links each pill to the section the visitor is in, keeping the round when there is one", () => {
     render(
       <LeagueSwitchView
-        location={{ section: "schedule", league: "CL", round: "6", id: null, board: null }}
+        location={{ section: "schedule", league: "CL", round: "6", id: null, board: null, articleKey: null }}
         available={["PL", "SA", "CL"]}
       />,
     );

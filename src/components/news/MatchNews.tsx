@@ -1,7 +1,9 @@
+import Link from "next/link";
 import { ArticleLink, ArticleMeta } from "@/components/news/Article";
 import { Crest } from "@/components/brand/Crest";
 import { compactClubName } from "@/lib/clubs/names";
-import type { Club, NewsItem } from "@/lib/domain/types";
+import { paths } from "@/lib/domain/routes";
+import type { Club, LeagueCode, NewsItem } from "@/lib/domain/types";
 
 /** `Arsenal`, `Arsenal hoặc Chelsea`, `Arsenal, Chelsea hoặc Everton`. */
 function clubListVi(names: readonly string[]): string {
@@ -14,10 +16,11 @@ function clubListVi(names: readonly string[]): string {
 /**
  * The articles that mention either club of a match, newest first. Each one
  * shows which of the two clubs it is about, since a headline need not say.
+ * A headline opens the in-app reader; the outbound link goes to the publisher.
  * When nothing mentions them the space says so rather than filling up with
  * articles about other clubs.
  */
-export function MatchNews({ items, clubs, now }: { items: readonly NewsItem[]; clubs: readonly Club[]; now: number }) {
+export function MatchNews({ items, clubs, league, now }: { items: readonly NewsItem[]; clubs: readonly Club[]; league: LeagueCode; now: number }) {
   if (items.length === 0) {
     return (
       <p className="rounded-xl border border-dashed border-border bg-surface-muted p-4 text-sm text-muted">
@@ -35,9 +38,9 @@ export function MatchNews({ items, clubs, now }: { items: readonly NewsItem[]; c
             <article className="flex flex-col gap-1.5 rounded-xl border border-border bg-surface p-3">
               <ArticleMeta item={item} now={now} withBadge />
               <h3 className="text-sm font-semibold leading-snug">
-                <ArticleLink href={item.link} className="transition-colors hover:text-accent hover:underline">
+                <Link href={paths.article(league, item.articleKey)} className="transition-colors hover:text-accent hover:underline">
                   {item.title}
-                </ArticleLink>
+                </Link>
               </h3>
               {mentioned.length > 0 && (
                 <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -49,6 +52,11 @@ export function MatchNews({ items, clubs, now }: { items: readonly NewsItem[]; c
                   ))}
                 </p>
               )}
+              <p className="text-xs">
+                <ArticleLink href={item.link} className="text-muted hover:text-accent hover:underline">
+                  Bài gốc
+                </ArticleLink>
+              </p>
             </article>
           </li>
         );

@@ -8,18 +8,16 @@ import { belongsToLeague, toNewsItem } from "./mapper";
 /** Sunday 2026-12-06 20:00 UTC: every fixture article is from that day. */
 const NOW = Date.parse("2026-12-06T20:00:00Z");
 
-interface Source {
-  id: string;
-  name: string;
-  filter: "all" | "topic";
-}
+import type { NewsSource } from "./sources";
+
+type Source = Pick<NewsSource, "id" | "name" | "language" | "filter">;
 
 const SOURCE: Record<string, Source> = {
-  "bbc-pl": { id: "bbc-pl", name: "BBC Sport", filter: "all" },
-  "football-italia": { id: "football-italia", name: "Football Italia", filter: "topic" },
-  tmw: { id: "tmw", name: "TuttoMercatoWeb", filter: "topic" },
-  znews: { id: "znews", name: "Znews", filter: "topic" },
-  example: { id: "example", name: "Example", filter: "all" },
+  "bbc-pl": { id: "bbc-pl", name: "BBC Sport", language: "en", filter: "all" },
+  "football-italia": { id: "football-italia", name: "Football Italia", language: "en", filter: "topic" },
+  tmw: { id: "tmw", name: "TuttoMercatoWeb", language: "it", filter: "topic" },
+  znews: { id: "znews", name: "Znews", language: "vi", filter: "topic" },
+  example: { id: "example", name: "Example", language: "en", filter: "all" },
 };
 
 /** The articles of a recorded feed, mapped the way the news service maps them. */
@@ -51,6 +49,24 @@ describe("toNewsItem", () => {
   it("identifies an article by its source and guid, falling back to its address", () => {
     expect(articlesOf("bbc-pl")[0].item.id).toBe("bbc-pl:https://www.bbc.co.uk/sport/football/articles/c893abc1de2f#0");
     expect(articlesOf("rss1")[0].item.id).toBe("example:https://example.com/napoli-allegri");
+  });
+
+  it("carries the source's language, the original title, and an untranslated flag until the service says otherwise", () => {
+    const bbc = articlesOf("bbc-pl");
+    expect(bbc[0].item).toMatchObject({ language: "en", translated: false, originalTitle: bbc[0].item.title });
+    expect(articlesOf("tmw")[0].item.language).toBe("it");
+    expect(articlesOf("znews")[0].item.language).toBe("vi");
+  });
+
+  it("derives a URL-safe reader key from the id, deterministically and without collisions between sources", () => {
+    const [first, second] = articlesOf("bbc-pl");
+
+    for (const { item } of articlesOf("bbc-pl")) {
+      expect(item.articleKey).toMatch(/^[A-Za-z0-9_-]{16}$/);
+    }
+    expect(first.item.articleKey).not.toBe(second.item.articleKey);
+    // Re-mapping the same article gives the same key: the reader can rely on it.
+    expect(toNewsItem(first.raw, SOURCE["bbc-pl"]).articleKey).toBe(first.item.articleKey);
   });
 
   it("does not mistake the city in a wire dateline for the club that plays there", () => {

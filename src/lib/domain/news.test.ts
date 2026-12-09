@@ -28,12 +28,16 @@ function item(source: string, ageMs: number | null, title: string, extra: Partia
   return {
     id: `${source}:${title}`,
     title,
+    articleKey: `${source}:${title}`.slice(0, 16),
+    originalTitle: title,
     link: `https://${source}.example/${encodeURIComponent(title)}`,
     publishedAt: ageMs === null ? null : new Date(NOW - ageMs).toISOString(),
     source: { id: source, name: source.toUpperCase() },
     summary: null,
     category: "news",
     clubIds: [],
+    language: "en",
+    translated: false,
     ...extra,
   };
 }

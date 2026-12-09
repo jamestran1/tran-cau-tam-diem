@@ -24,6 +24,8 @@ describe("the competition registry", () => {
         hotZonePlaces: TITLE_RACE_PLACES,
         hotZoneLabel: "Tranh vô địch",
         proximitySpanPlaces: PROXIMITY_SPAN_PLACES,
+        distinctDomesticTable: false,
+        domesticLeagueCode: code,
       });
     }
   });

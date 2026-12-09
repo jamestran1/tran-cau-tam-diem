@@ -11,6 +11,8 @@ import type { ClubProfile, LeagueCode, Match, PlayerRecord, Standing } from "@/l
 import { LEAGUES, LEAGUE_LIST } from "@/lib/domain/leagues";
 import { contradictsClock, isBehindSnapshot, reconcileMatches, reconcileWithPrevious } from "@/lib/domain/fixtures";
 import { cleanSheetCount, computeTable, recentForm } from "@/lib/domain/standings";
+import { domesticLeagueOf, type DomesticLeagueCode } from "@/lib/clubs/league-stature";
+import type { DomesticStanding, HotnessContext } from "@/lib/domain/hotness";
 import { getSharedCache, type Cached, type TtlCache, type TtlResolver } from "../cache";
 import { nowMs } from "../clock";
 import { footballData, type FootballDataClient } from "./client";
@@ -24,6 +26,15 @@ export type { SeasonPayload };
 /** Every provider URL addresses a competition by its registry `providerCode`. */
 function competitionPath(league: LeagueCode, suffix: string): string {
   return `/competitions/${LEAGUES[league].providerCode}${suffix}`;
+}
+
+/**
+ * The provider's competition code of a domestic league: the code itself for
+ * every league on the free tier (`PD`, `BL1`, …), covered or not by the app's
+ * own registry.
+ */
+function domesticCompetitionPath(league: string, suffix: string): string {
+  return `/competitions/${league}${suffix}`;
 }
 
 /** The season listing follows the same lifetime as any fixture list: short while a match is in play, cut at the next kickoff. */
@@ -218,4 +229,93 @@ export function getClubProfile(clubId: number): Promise<Cached<ClubProfile>> {
   return getSharedCache().get(`club:${clubId}`, TTL_MS.clubProfile, async () =>
     mapClubProfile(await footballData.get<FdTeamResponse>(`/teams/${clubId}`)),
   );
+}
+
+/** The auxiliary domestic leagues, beyond the two the app already loads for itself (design decision D3). */
+export const AUXILIARY_DOMESTIC_LEAGUES = ["PD", "BL1", "FL1", "DED", "PPL"] as const;
+
+/** How many auxiliary tables are fetched at once, keeping clear of the free tier's per-minute budget. */
+const AUXILIARY_CONCURRENCY = 2;
+
+function describeError(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+/**
+ * One auxiliary league's official table: positions only, no form or clean
+ * sheets — those belong to the leagues users are actually browsing.
+ */
+function getAuxiliaryStandings(
+  league: DomesticLeagueCode,
+  client: FootballDataClient,
+  cache: TtlCache,
+): Promise<Cached<Standing[]>> {
+  return cache.get(`auxiliary-standings:${league}`, TTL_MS.auxiliaryStandings, async () =>
+    mapStandingsRows(await client.get<FdStandingsResponse>(domesticCompetitionPath(league, "/standings")), () => ({
+      form: [],
+      cleanSheets: 0,
+    })),
+  );
+}
+
+/**
+ * The clubs' domestic league standings, for hotness context (design decision
+ * D3).
+ *
+ * Tables already loaded by the caller (`PL` and `SA`, the app's own leagues)
+ * are reused as they are — no provider request. Any further league a match's
+ * clubs belong to is fetched best-effort, at most
+ * {@link AUXILIARY_CONCURRENCY} at a time, through a 60-minute cache; a league
+ * that fails (rate limit, outage) simply leaves its clubs without a domestic
+ * standing, and the score renormalizes without them.
+ */
+export async function getDomesticStandingIndex(
+  matches: readonly Match[],
+  loaded: { PL?: readonly Standing[]; SA?: readonly Standing[] } = {},
+  client: FootballDataClient = footballData,
+  cache: TtlCache = getSharedCache(),
+): Promise<HotnessContext> {
+  const index = new Map<number, DomesticStanding>();
+  const addTable = (leagueCode: string, table: readonly Standing[] | undefined): void => {
+    if (!table) {
+      return;
+    }
+    for (const row of table) {
+      index.set(row.club.id, { position: row.position, tableSize: table.length, leagueCode });
+    }
+  };
+  addTable("PL", loaded.PL);
+  addTable("SA", loaded.SA);
+
+  // Exactly the leagues these matches need, no more: an empty CL matchweek costs zero requests.
+  const needed = new Set<DomesticLeagueCode>();
+  for (const match of matches) {
+    for (const clubId of [match.home.id, match.away.id]) {
+      if (index.has(clubId)) {
+        continue;
+      }
+      const league = domesticLeagueOf(clubId);
+      if (league !== null) {
+        needed.add(league);
+      }
+    }
+  }
+
+  const leagues = [...needed];
+  for (let start = 0; start < leagues.length; start += AUXILIARY_CONCURRENCY) {
+    const batch = leagues.slice(start, start + AUXILIARY_CONCURRENCY);
+    const tables = await Promise.all(
+      batch.map(async (league) => {
+        try {
+          return await getAuxiliaryStandings(league, client, cache);
+        } catch (error) {
+          // One league down is a neutral gap, not a page failure.
+          console.warn(`[football-data] auxiliary standings ${league} unavailable:`, describeError(error));
+          return null;
+        }
+      }),
+    );
+    batch.forEach((league, position_) => addTable(league, tables[position_]?.data));
+  }
+  return index;
 }

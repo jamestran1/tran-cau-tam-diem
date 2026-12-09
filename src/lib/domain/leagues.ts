@@ -1,3 +1,4 @@
+import type { DomesticLeagueCode } from "@/lib/clubs/league-stature";
 import type { LeagueCode } from "./types";
 import { PROXIMITY_SPAN_PLACES, TITLE_RACE_PLACES, type HotnessProfile } from "./hotness";
 
@@ -43,12 +44,14 @@ export interface StandingZones {
 
 const CREST_HOST = "https://crests.football-data.org";
 
-/** Both domestic leagues score against a 20-club table with the same stakes. */
-const DOMESTIC_PROFILE: HotnessProfile = {
+/** Both domestic leagues score against a 20-club table with the same stakes; each names its own league for stature. */
+const DOMESTIC_PROFILE = (leagueCode: DomesticLeagueCode): HotnessProfile => ({
   hotZonePlaces: TITLE_RACE_PLACES,
   hotZoneLabel: "Tranh vô địch",
   proximitySpanPlaces: PROXIMITY_SPAN_PLACES,
-};
+  distinctDomesticTable: false,
+  domesticLeagueCode: leagueCode,
+});
 
 export const LEAGUES: Record<LeagueCode, LeagueDefinition> = {
   PL: {
@@ -61,7 +64,7 @@ export const LEAGUES: Record<LeagueCode, LeagueDefinition> = {
     format: "league",
     matchdayCount: 38,
     knockoutRounds: [],
-    hotnessProfile: DOMESTIC_PROFILE,
+    hotnessProfile: DOMESTIC_PROFILE("PL"),
     standingsZones: null,
   },
   SA: {
@@ -74,7 +77,7 @@ export const LEAGUES: Record<LeagueCode, LeagueDefinition> = {
     format: "league",
     matchdayCount: 38,
     knockoutRounds: [],
-    hotnessProfile: DOMESTIC_PROFILE,
+    hotnessProfile: DOMESTIC_PROFILE("SA"),
     standingsZones: null,
   },
   CL: {
@@ -98,6 +101,9 @@ export const LEAGUES: Record<LeagueCode, LeagueDefinition> = {
       hotZonePlaces: 8,
       hotZoneLabel: "Tranh vé trực tiếp",
       proximitySpanPlaces: 18,
+      // The cup's own table is not the clubs' domestic league table.
+      distinctDomesticTable: true,
+      domesticLeagueCode: null,
     },
     standingsZones: { direct: 8, playoff: 24 },
   },

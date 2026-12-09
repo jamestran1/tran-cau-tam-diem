@@ -142,7 +142,8 @@ export function newestFirst(a: Pick<NewsItem, "publishedAt" | "source" | "id">, 
   return a.source.id.localeCompare(b.source.id) || a.id.localeCompare(b.id);
 }
 
-function capPerSource(items: readonly NewsItem[], limit: number): NewsItem[] {
+/** Keeps at most `limit` articles per source, in the order given. */
+export function capPerSource(items: readonly NewsItem[], limit: number): NewsItem[] {
   const taken = new Map<string, number>();
   return items.filter((item) => {
     const count = taken.get(item.source.id) ?? 0;

@@ -11,12 +11,16 @@ function item(id: string, overrides: Partial<NewsItem> = {}): NewsItem {
   return {
     id,
     title: `Headline of ${id}`,
+    articleKey: id.padEnd(16, "0").slice(0, 16),
+    originalTitle: `Headline of ${id}`,
     link: `https://publisher.example/${id}`,
     publishedAt: new Date(NOW - 30 * 60_000).toISOString(),
     source: { id: "publisher", name: "BBC Sport" },
     summary: null,
     category: "news",
     clubIds: [],
+    language: "en",
+    translated: false,
     ...overrides,
   };
 }
@@ -39,10 +43,11 @@ function headlineOf(heading: HTMLElement): string {
 }
 
 describe("NewsFeedList", () => {
-  it("lists the week's articles with their source and age, each linked to the publisher's page in a new tab", () => {
+  it("lists the week's articles: the headline opens the in-app reader, the outbound link opens the publisher", () => {
     const { container } = render(
       <NewsFeedList
         now={NOW}
+        league="PL"
         items={[
           item("one", { title: "Arsenal held by Tottenham", summary: "Gabriel headed in a late equaliser." }),
           item("two", { title: "Chelsea thrash Liverpool", source: { id: "other", name: "The Independent" } }),
@@ -58,7 +63,20 @@ describe("NewsFeedList", () => {
     expect(within(list).getByText("BBC Sport")).toBeTruthy();
     expect(within(list).getByText("The Independent")).toBeTruthy();
 
-    for (const link of outboundLinks(container)) {
+    const links = outboundLinks(container);
+    const readerLinks = links.filter((link) => link.href?.startsWith("/tin-tuc/"));
+    const outbound = links.filter((link) => link.href?.startsWith("https://"));
+    // Both headlines lead into the app's own reader, keyed by article.
+    expect(readerLinks.map((link) => link.href)).toEqual([
+      "/tin-tuc/premier-league/bai-viet/one0000000000000",
+      "/tin-tuc/premier-league/bai-viet/two0000000000000",
+    ]);
+    for (const link of readerLinks) {
+      expect(link.target).toBeNull();
+    }
+    // Each card keeps a safe outbound "Bài gốc" link.
+    expect(outbound).toHaveLength(2);
+    for (const link of outbound) {
       expect(link.href).toMatch(/^https:\/\/publisher\.example\//);
       // The publisher's own page, in a new tab, told nothing about where the reader came from.
       expect(link.target).toBe("_blank");
@@ -79,6 +97,7 @@ describe("NewsFeedList", () => {
     render(
       <NewsFeedList
         now={NOW}
+        league="PL"
         items={[
           item("prediction", { category: "prediction" }),
           item("preview", { category: "preview" }),
@@ -100,7 +119,7 @@ describe("NewsFeedList", () => {
   it("keeps articles older than a week in a group of their own, with an age that gives them away", () => {
     const threeWeeksAgo = new Date(NOW - 3 * 7 * 24 * 60 * 60_000).toISOString();
     const fortyDaysAgo = new Date(NOW - 40 * 24 * 60 * 60_000).toISOString();
-    render(<NewsFeedList now={NOW} items={[item("old", { publishedAt: threeWeeksAgo }), item("older", { publishedAt: fortyDaysAgo })]} />);
+    render(<NewsFeedList now={NOW} league="PL" items={[item("old", { publishedAt: threeWeeksAgo }), item("older", { publishedAt: fortyDaysAgo })]} />);
 
     expect(screen.queryByRole("list", { name: "Tin trong 7 ngày" })).toBeTruthy();
     const old = screen.getByRole("list", { name: "Tin cũ hơn 7 ngày" });
@@ -110,14 +129,14 @@ describe("NewsFeedList", () => {
   });
 
   it("says so when an article came without a date", () => {
-    render(<NewsFeedList now={NOW} items={[item("undated", { publishedAt: null })]} />);
+    render(<NewsFeedList now={NOW} league="PL" items={[item("undated", { publishedAt: null })]} />);
     expect(screen.getByText("Chưa rõ thời gian")).toBeTruthy();
     expect(screen.getByRole("list", { name: "Tin trong 7 ngày" }).children.length).toBe(0);
   });
 
   it("treats an article published just inside the window as this week's", () => {
     const justInside = new Date(NOW - NEWS_FRESHNESS_MS).toISOString();
-    render(<NewsFeedList now={NOW} items={[item("edge", { publishedAt: justInside })]} />);
+    render(<NewsFeedList now={NOW} league="PL" items={[item("edge", { publishedAt: justInside })]} />);
     expect(within(screen.getByRole("list", { name: "Tin trong 7 ngày" })).getByRole("heading", { level: 2 })).toBeTruthy();
   });
 });

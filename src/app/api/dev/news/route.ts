@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { NEWS_FRESHNESS_MS, NEWS_FEED_LIMIT, buildNewsFeed, isFreshNews, relativeTimeVi } from "@/lib/domain/news";
 import { isLeagueCode } from "@/lib/domain/leagues";
+import { paths } from "@/lib/domain/routes";
 import { nowMs } from "@/lib/server/clock";
 import { NEWS_TTL_MS, getNews } from "@/lib/server/news";
 
@@ -42,7 +43,12 @@ export async function GET(request: NextRequest) {
       cache: { ttlMs: NEWS_TTL_MS, stale: news.stale, fetchedAt: news.fetchedAt },
       sources: news.data.sources,
       itemCount: news.data.items.length,
-      feed: feed.map((item) => ({ ...item, fresh: isFreshNews(item, now), age: relativeTimeVi(item.publishedAt, now) })),
+      feed: feed.map((item) => ({
+        ...item,
+        fresh: isFreshNews(item, now),
+        age: relativeTimeVi(item.publishedAt, now),
+        readerUrl: paths.article(leagueParam, item.articleKey),
+      })),
       labelled: news.data.items
         .filter((item) => item.category !== "news")
         .map((item) => ({ category: item.category, source: item.source.id, title: item.title })),
